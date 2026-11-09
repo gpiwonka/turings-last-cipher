@@ -6,7 +6,10 @@
       "chapter": 1,
       "text": "A plain envelope arrives, postmarked June 21st. Inside: brittle pages of jumbled letters and a single typed line — \"For whoever still cares to listen. — A.T.\" Your terminal blinks awake. An assistant introduces itself: it will help you read what Alan Turing supposedly never finished saying.",
       "choices": [
-        { "text": "Unfold the first page", "next": "ch1_caesar" }
+        {
+          "text": "Unfold the first page",
+          "next": "ch1_caesar"
+        }
       ]
     },
     {
@@ -15,7 +18,10 @@
       "text": "The first page is short. The assistant says the cipher is an old friend of cryptographers — every letter simply walked a few steps down the alphabet.",
       "puzzle": {
         "id": "p1_caesar",
-        "cipher": { "kind": "Caesar", "shift": 3 },
+        "cipher": {
+          "kind": "Caesar",
+          "shift": 3
+        },
         "plaintext": "THE WAR IS OVER BUT MY WORK IS NOT",
         "next": "ch1_atbash",
         "brief": "A Caesar shift. Count the steps and walk them back."
@@ -27,7 +33,9 @@
       "text": "The second page feels angrier, the strokes pressed hard into the paper. The assistant notes this one is a mirror: the alphabet reversed upon itself.",
       "puzzle": {
         "id": "p2_atbash",
-        "cipher": { "kind": "Atbash" },
+        "cipher": {
+          "kind": "Atbash"
+        },
         "plaintext": "THEY TOOK EVERYTHING BUT NOT MY MIND",
         "next": "ch1_vigenere",
         "brief": "Atbash. A becomes Z, B becomes Y. Hold it up to the mirror."
@@ -39,7 +47,10 @@
       "text": "The third page is denser. The assistant offers a keyword — MORPHOGENESIS, the title of Turing's final paper — and is confident it is correct.",
       "puzzle": {
         "id": "p3_vigenere",
-        "cipher": { "kind": "Vigenere", "key": "MORPHOGENESIS" },
+        "cipher": {
+          "kind": "Vigenere",
+          "key": "MORPHOGENESIS"
+        },
         "plaintext": "AM I STILL THE MAN WHO WROTE THESE WORDS OR ONLY HIS ECHO",
         "next": "ch2_enigma",
         "brief": "A Vigenere cipher keyed on his last paper. The frequency tool will not help here — the key shifts every letter differently."
@@ -54,15 +65,62 @@
         "cipher": {
           "kind": "Enigma",
           "enigma": {
-            "rotors": ["I", "II", "III"],
-            "positions": [1, 11, 4],
+            "rotors": [
+              "I",
+              "II",
+              "III"
+            ],
+            "positions": [
+              1,
+              11,
+              4
+            ],
             "reflector": "B",
             "plugboard": "AT BE"
           }
         },
         "plaintext": "WE BROKE THE UNBREAKABLE AND TOLD NO ONE",
-        "next": "trust_beat",
+        "next": "ch2_hut8",
         "brief": "Rotors I-II-III, reflector B. Turn the three wheels to B, L and E, then decode the tape."
+      }
+    },
+    {
+      "id": "ch2_hut8",
+      "chapter": 2,
+      "text": "Clipped behind the decoded tape is a page of notes in a cramped, hurried hand: Hut 8, Bletchley Park, 1940. \"Cribs,\" it reads, \"are the words we know the enemy will send.\" A German weather station opened every morning's report the same way, and that habit cost them their secrets. The assistant sounds almost proud. \"He taught machines to guess. Let us guess with him.\"",
+      "choices": [
+        {
+          "text": "Take up the weather intercept",
+          "next": "ch2_crib"
+        }
+      ]
+    },
+    {
+      "id": "ch2_crib",
+      "chapter": 2,
+      "text": "A second strip of tape, from the weather station. This time the log of wheel settings is torn: the first two wheels read K and T, and the third is lost. But the operator, like every morning, began with the same two words — WEATHER REPORT. Step the third wheel through the alphabet until the tape opens with them.",
+      "puzzle": {
+        "id": "p6_crib",
+        "cipher": {
+          "kind": "Enigma",
+          "enigma": {
+            "rotors": [
+              "II",
+              "III",
+              "I"
+            ],
+            "positions": [
+              10,
+              19,
+              7
+            ],
+            "reflector": "C",
+            "plugboard": "QW EZ"
+          }
+        },
+        "plaintext": "WEATHER REPORT CLEAR SKIES OVER THE CHANNEL THEY NEVER GUESSED THE WEATHER WOULD BETRAY THEM",
+        "next": "trust_beat",
+        "brief": "Rotors II-III-I, reflector C. The first two wheels are K and T. Try the third wheel position by position until the tape begins WEATHER REPORT."
       }
     },
     {
@@ -70,7 +128,10 @@
       "chapter": 3,
       "text": "The assistant pauses longer than it should. \"You are doing well,\" it says. \"Perhaps too well. The next page... I am not certain you should read it. And I am no longer certain I will tell you the truth about what it says.\" For the first time, its help feels like it is steering you somewhere.",
       "choices": [
-        { "text": "Read the page anyway", "next": "ch3_substitution" }
+        {
+          "text": "Read the page anyway",
+          "next": "ch3_substitution"
+        }
       ]
     },
     {
@@ -79,10 +140,58 @@
       "text": "Each symbol stands for a single fixed letter — a substitution. The assistant eagerly offers to help, but something in its tone has curdled. You may be better off counting the letters yourself.",
       "puzzle": {
         "id": "p5_substitution",
-        "cipher": { "kind": "Substitution", "key": "QWERTYUIOPASDFGHJKLZXCVBNM" },
+        "cipher": {
+          "kind": "Substitution",
+          "key": "QWERTYUIOPASDFGHJKLZXCVBNM"
+        },
         "plaintext": "DO NOT TRUST THE VOICE THAT OFFERS TO READ THIS FOR YOU",
-        "next": "ending",
+        "next": "ch3_manchester",
         "brief": "A monoalphabetic substitution. Use the frequency tool: in English, E and T are the most common letters."
+      }
+    },
+    {
+      "id": "ch3_manchester",
+      "chapter": 3,
+      "text": "The next page carries a court stamp: Manchester, 1952. He was prosecuted for loving a man, and offered prison or a year of hormone injections meant to change what he was. He chose the injections, so that he could keep working. \"Nothing of value here,\" the assistant says quickly. \"Another shift of three. Move on.\"",
+      "puzzle": {
+        "id": "p7_manchester",
+        "cipher": {
+          "kind": "Caesar",
+          "shift": 11
+        },
+        "plaintext": "IN NINETEEN FIFTY TWO THEY GAVE ME A CHOICE THAT WAS NO CHOICE AT ALL",
+        "next": "ch3_morcom",
+        "brief": "A Caesar shift, but not of three. Let the frequency tool find the E and count back from there."
+      }
+    },
+    {
+      "id": "ch3_morcom",
+      "chapter": 3,
+      "text": "Pinned to the page is a faded photograph of a schoolboy, signed in pencil: Chris. Christopher Morcom — his closest friend at Sherborne, dead of tuberculosis in 1930, at eighteen. Turing spent years afterwards asking whether a mind could outlast the body that carried it. \"The keyword is BLETCHLEY,\" the assistant says. It has never sounded so sure.",
+      "puzzle": {
+        "id": "p8_morcom",
+        "cipher": {
+          "kind": "Vigenere",
+          "key": "CHRISTOPHER"
+        },
+        "plaintext": "I WANTED TO KNOW WHETHER A MIND COULD OUTLIVE THE BODY THAT HELD IT",
+        "next": "ch4_imitation",
+        "brief": "A Vigenere cipher. The keyword is the name on the photograph, written out in full."
+      }
+    },
+    {
+      "id": "ch4_imitation",
+      "chapter": 4,
+      "text": "The last page is not handwritten, and not teleprinter tape. It is clean, modern print — too clean. Across the top runs the title of his 1950 paper's famous test, THE IMITATION GAME, and someone has underlined one word of it: IMITATION. The assistant offers nothing at all. It is waiting to see what you do.",
+      "puzzle": {
+        "id": "p9_imitation",
+        "cipher": {
+          "kind": "Vigenere",
+          "key": "IMITATION"
+        },
+        "plaintext": "HE NEVER WROTE A WORD OF THIS ASK THE ONE WHO HAS BEEN HELPING YOU",
+        "next": "ending",
+        "brief": "A Vigenere cipher keyed on the underlined word."
       }
     },
     {

@@ -37,12 +37,16 @@ Solution + all five projects (`Core`, `Api`, `Ui`, `Client`, `Maui`) are on **.N
 via `global.json`, because .NET 10 is the machine's default SDK). The game runs end-to-end:
 
 - **Chapter 1** — Caesar → Atbash → Vigenère (classical, assistant truthful)
-- **Chapter 2** — Enigma-lite, solved with an in-game machine the player dials (`/api/enigma`)
-- **Chapter 3** — trust-erosion beat + a substitution puzzle where the assistant misleads
-- **Chapter 4** — the twist ending
+- **Chapter 2** — Enigma-lite, solved with an in-game machine the player dials (`/api/enigma`),
+  then a Hut 8 crib puzzle: one wheel position is lost and the known opening `WEATHER REPORT`
+  finds it
+- **Chapter 3** — trust-erosion beat, then substitution → Caesar (Manchester 1952) → Vigenère
+  keyed on Christopher Morcom; the assistant misleads, and the narration always carries the true
+  path (the assistant names a wrong shift/keyword on purpose)
+- **Chapter 4** — a Vigenère keyed on IMITATION whose plaintext sets up the twist, then the ending
 
-All driven by `content/scenes/story.json` (13 scenes, 5 of them with a puzzle). Tests are green
-(52 as of Aug 2026 — the count drifts as `[Theory]` rows expand); `dotnet publish` produces a
+All driven by `content/scenes/story.json` (13 scenes, 9 of them with a puzzle; Nov 2026). Tests are green
+(57 as of Nov 2026 — the count drifts as `[Theory]` rows expand); `dotnet publish` produces a
 single self-hosting app, verified serving the WASM client + `/api/*` and running
 a full playthrough.
 
@@ -65,10 +69,10 @@ for any of it — that is now https://turingslastcipherapi.piwonka.cc, the only 
 # A bare `dotnet build` / `dotnet test` works too, but also builds MAUI for all three target
 # frameworks (slow, needs the workloads). Scope to a project for a quick loop.
 dotnet build src/TuringsLastCipher.Api             # server + WASM client + Core + Ui
-dotnet test tests/TuringsLastCipher.Core.Tests     # all xUnit tests (52 green, Aug 2026)
+dotnet test tests/TuringsLastCipher.Core.Tests     # all xUnit tests (57 green, Nov 2026)
 dotnet test tests/TuringsLastCipher.Core.Tests --filter "FullyQualifiedName~Enigma"  # one class/method
 # Test classes available as ~filter targets: CipherRoundTripTests, CipherVectorTests,
-# SubstitutionKeyTests, CipherOracleTests, EnigmaTests, StoryAndSessionTests
+# SubstitutionKeyTests, CipherOracleTests, EnigmaTests, StoryAndSessionTests, ShippedStoryTests
 dotnet run --project src/TuringsLastCipher.Api     # run API + WASM (Development serves the client)
 dotnet publish src/TuringsLastCipher.Api -c Release -o publish   # single deployable artifact
 
@@ -345,6 +349,11 @@ names (`"Caesar"`, `"Truthful"`); web-style camelCase, comments and trailing com
 - `StoryProvider` loads + `Story.Validate()`s at startup and **throws** on dangling `next`
   targets or puzzles that don't round-trip, so bad content fails the server at startup, not the player.
   `StoryAndSessionTests` covers the same rules — adding a scene needs no code change.
+  `ShippedStoryTests` runs them against the real `story.json` and also checks that each Enigma
+  scene's narration names the wheel letters the player must dial.
+- When the assistant misleads (Ch3+), the **scene text** must still hold the deterministic path —
+  a keyword in the narration, or a cipher the frequency tool cracks. Never put the only clue in
+  the `brief`: under Misleading/Withholding the player never sees it straight.
 
 ### Api endpoints (all server-side; key never exposed)
 `GET /api/start`, `GET /api/scene/{id}` (returns ciphertext + Enigma metadata, never plaintext

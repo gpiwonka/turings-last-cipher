@@ -13,9 +13,11 @@ is it that person?
 
 1. **Classical ciphers** — Caesar → Atbash → Vigenère; the assistant is truthful.
 2. **Enigma-lite** — solved with an in-game machine you dial (historical rotors, reflector,
-   plugboard, ring settings).
-3. **Trust erosion** — a substitution puzzle where the assistant begins to mislead.
-4. **The twist ending.**
+   plugboard, ring settings), then a Hut 8 crib: find a lost wheel setting from a message's
+   known opening.
+3. **Trust erosion** — substitution, Caesar and Vigenère pages from Manchester 1952 and
+   Christopher Morcom, while the assistant begins to mislead.
+4. **The imitation game** — one last page, then the twist ending.
 
 ## Architecture
 
