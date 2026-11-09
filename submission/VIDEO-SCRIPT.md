@@ -60,7 +60,7 @@ hard cuts. Speak slowly — the terminal aesthetic rewards a calm, slightly noir
 > a person, is it that person?* The Turing Test, asked from the other side."
 
 > "Under the hood: the unreliable assistant is **scripted game logic** — the server decides
-> when it lies. **Gemini**, running on **Google Cloud Run**, only phrases the lines. It never
+> when it lies. **Gemini**, called only from the server, only phrases the lines. It never
 > sees the plaintext, never judges my answers, never touches the crypto. The model is allowed to
 > *sound* like anything; the truth stays in the code."
 

@@ -1,7 +1,7 @@
 # Submission Checklist — DEV June Solstice Game Jam
 
 **Deadline:** June 21, 2026, 23:59 PDT.
-**Live game:** https://turings-last-cipher-336966558985.us-central1.run.app
+**Live game:** https://turingslastcipherapi.piwonka.cc
 **Repo:** https://github.com/gpiwonka/turings-last-cipher
 
 ---
@@ -9,7 +9,8 @@
 ## Done ✅
 
 - [x] **English game** — all player-facing text is English (prize eligibility).
-- [x] **Live deployment** on Google Cloud Run (single container, scale-to-zero).
+- [x] **Live deployment** — https://turingslastcipherapi.piwonka.cc (Windows shared hosting; one
+      ASP.NET Core app serves the WASM client and `/api/*`).
 - [x] **Gemini API live** — assistant hints + dialogue rendered by `gemini-2.5-flash`;
       verified Truthful (Ch1) and Misleading (Ch3) without leaking the deception mechanic.
 - [x] **Public GitHub repo** with full source.
@@ -18,7 +19,8 @@
 - [x] **DEV post draft** (English) — `submission/DEV-POST.md`.
 - [x] **Video voiceover script** — `submission/VIDEO-SCRIPT.md`.
 - [x] Repo cleaned (no build artifacts / IDE files committed).
-- [x] All tests green (`dotnet test`).
+- [x] All tests green (`dotnet test tests/TuringsLastCipher.Core.Tests` — 52 passing; scope it to
+      the test project, a solution-wide run also builds MAUI and fails there).
 
 ## To do — only you can do these ⬜
 
@@ -28,9 +30,10 @@
 - [ ] **Upload the video** (YouTube/Vimeo or DEV's uploader) and paste the link into
       `submission/DEV-POST.md` where it says `> *[Embed your demo video here]*`.
 - [ ] **Publish the DEV post** (copy from `submission/DEV-POST.md`), embedding the repo link.
+      Upload `submission/cover-1000x420.png` as the post's cover image.
 - [ ] **In the post, explicitly claim the categories** and explain how each applies
       (already drafted: Best Ode to Alan Turing = mechanics + narrative; Best Google AI
-      Usage = Gemini on Cloud Run). Confirm overall eligibility too.
+      Usage = the Gemini API behind a server-side proxy). Confirm overall eligibility too.
 - [ ] **Disclosure** is in the post draft (built from scratch in the jam, AI-assisted dev via
       Claude Code, Gemini for in-game wording only, MIT). Review and confirm it's accurate.
 
