@@ -1,0 +1,24 @@
+@page "/imprint"
+@page "/impressum"
+@inject NavigationManager Nav
+
+@* Austrian law wants the disclosure "easily and directly accessible", so it gets its own URL as
+   well as the in-game overlay. The route only picks the starting language. *@
+
+<PageTitle>Legal notice — Turing's Last Cipher</PageTitle>
+
+<div class="screen">
+    <header class="title">TURING'S LAST CIPHER</header>
+
+    <Imprint German="@_german" />
+
+    <p class="back"><a href="">← Back to the game</a></p>
+</div>
+
+@code {
+    private bool _german;
+
+    protected override void OnInitialized() =>
+        _german = Nav.ToBaseRelativePath(Nav.Uri)
+            .StartsWith("impressum", StringComparison.OrdinalIgnoreCase);
+}

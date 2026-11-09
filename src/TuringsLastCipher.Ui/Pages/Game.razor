@@ -1,14 +1,38 @@
 @page "/"
-@inject GameApi Api
+@inject IGameApi Api
+@inject ILicense License
 
 <PageTitle>Turing's Last Cipher</PageTitle>
 
 <div class="screen">
-    <header class="title">TURING'S LAST CIPHER</header>
+    <header class="title"><Logo /></header>
 
     @if (_scene is null)
     {
         <p class="loading">Establishing connection&hellip;</p>
+    }
+    else if (_lockedSceneId is not null)
+    {
+        <p class="chapter">End of Chapter @Trial.LastFreeChapter</p>
+
+        <article class="narration">
+            The tape runs out here. Three ciphers broken, and the sender has only just begun: the
+            next transmission was enciphered on a machine, and the assistant at your side has
+            started choosing its words more carefully.
+        </article>
+
+        <section class="ending unlock">
+            <p class="fin">— trial ends here —</p>
+            <p>Unlock the full game to keep reading. One purchase: no ads, no subscription.</p>
+            @if (_unlockFailed)
+            {
+                <p class="feedback bad">The purchase did not go through. You can try again at any time.</p>
+            }
+            <div class="tools">
+                <button class="btn" @onclick="Unlock" disabled="@_busy">Unlock the full game</button>
+                <button class="btn ghost" @onclick="Restart" disabled="@_busy">Begin again</button>
+            </div>
+        </section>
     }
     else
     {
@@ -124,20 +148,52 @@
     private bool _showFreq;
     private int[] _enigmaPositions = Array.Empty<int>();
     private string? _enigmaOutput;
+    private string? _lockedSceneId;
+    private bool _unlockFailed;
 
     protected override Task OnInitializedAsync() => Restart();
 
     private async Task Restart()
     {
         _scene = await Api.StartAsync();
+        _lockedSceneId = null;
         ResetSceneState();
     }
 
     private async Task Go(string sceneId)
     {
         _busy = true;
-        _scene = await Api.SceneAsync(sceneId);
+        await Enter(sceneId);
+        _busy = false;
+    }
+
+    /// <summary>
+    /// Moves to a scene unless it lies past the trial, in which case the unlock screen takes its
+    /// place and the scene id is kept so a purchase can continue exactly there.
+    /// </summary>
+    private async Task Enter(string sceneId)
+    {
+        var next = await Api.SceneAsync(sceneId);
+        if (next is not null && next.Chapter > Trial.LastFreeChapter && !await License.IsFullVersionAsync())
+        {
+            _lockedSceneId = sceneId;
+            _unlockFailed = false;
+            return;
+        }
+
+        _scene = next;
+        _lockedSceneId = null;
         ResetSceneState();
+    }
+
+    private async Task Unlock()
+    {
+        if (_lockedSceneId is null || _busy) return;
+        _busy = true;
+        if (await License.PurchaseAsync())
+            await Enter(_lockedSceneId);
+        else
+            _unlockFailed = true;
         _busy = false;
     }
 
@@ -148,8 +204,7 @@
         var result = await Api.SolveAsync(_scene.Id, _answer);
         if (result.Solved && result.Next is not null)
         {
-            _scene = await Api.SceneAsync(result.Next);
-            ResetSceneState();
+            await Enter(result.Next);
         }
         else
         {

@@ -1,0 +1,99 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+    <!-- .NET MAUI Blazor Hybrid shell around the shared game UI. The Razor components in
+         TuringsLastCipher.Ui are rendered by a BlazorWebView instead of the browser; the only
+         difference from the web client is where the API lives (see ApiConfig.cs). -->
+
+    <PropertyGroup>
+        <TargetFrameworks>net9.0-android;net9.0-ios</TargetFrameworks>
+        <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net9.0-windows10.0.19041.0</TargetFrameworks>
+
+        <OutputType>Exe</OutputType>
+        <RootNamespace>TuringsLastCipher.Maui</RootNamespace>
+        <UseMaui>true</UseMaui>
+        <SingleProject>true</SingleProject>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <EnableDefaultCssItems>false</EnableDefaultCssItems>
+        <Nullable>enable</Nullable>
+
+        <!-- Display name -->
+        <ApplicationTitle>Turing's Last Cipher</ApplicationTitle>
+
+        <!-- App Identifier -->
+        <ApplicationId>com.gpiwonka.turingslastcipher</ApplicationId>
+
+        <!-- Versions -->
+        <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+        <ApplicationVersion>1</ApplicationVersion>
+
+        <!-- NuGet derives PackageVersion from ApplicationDisplayVersion, which differs on Windows
+             (below). Restore demands one PackageVersion across all target frameworks (NU1105) and
+             otherwise restores none of them. An app is never packed, so pin it. -->
+        <PackageVersion>1.0.0</PackageVersion>
+
+        <!-- Unpackaged by default so the app runs straight from the build output. The Store
+             package is produced by passing -p:WindowsPackageType=MSIX on the publish command. -->
+        <WindowsPackageType>None</WindowsPackageType>
+
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+        <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+        <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+    </PropertyGroup>
+
+    <!-- MAUI composes the Windows package version as <ApplicationDisplayVersion padded to three
+         parts>.<ApplicationVersion>, which gives 1.0.0.1 — and the Store rejects anything but 0
+         in the fourth component, which it reserves for itself. Windows therefore carries its own
+         pair; Android and iOS keep the values above, where ApplicationVersion must stay > 0. -->
+    <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+        <ApplicationDisplayVersion>1.0.2</ApplicationDisplayVersion>
+        <ApplicationVersion>0</ApplicationVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- App Icon -->
+        <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0a0e0a" />
+
+        <!-- Splash Screen -->
+        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0a0e0a" BaseSize="128,128" />
+
+        <!-- Images -->
+        <MauiImage Include="Resources\Images\*" />
+
+        <!-- Custom Fonts -->
+        <MauiFont Include="Resources\Fonts\*" />
+
+        <!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
+        <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+
+        <!-- The story ships inside the package so the game runs with no server at all. -->
+        <MauiAsset Include="..\..\content\scenes\story.json" LogicalName="story.json" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\TuringsLastCipher.Ui\TuringsLastCipher.Ui.csproj" />
+        <!-- The game logic itself, so puzzles are solved on the device rather than on a server. -->
+        <ProjectReference Include="..\TuringsLastCipher.Core\TuringsLastCipher.Core.csproj" />
+    </ItemGroup>
+
+    <!-- The API's shared key is baked in at build time, from -p:GameApiKey=... or a GAME_API_KEY
+         environment variable, so it never has to live in source control. It still ends up inside
+         the shipped package — see ApiGate.cs on the server for what that is and is not worth. -->
+    <PropertyGroup>
+        <GameApiKey Condition="'$(GameApiKey)' == ''">$(GAME_API_KEY)</GameApiKey>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+            <_Parameter1>GameApiKey</_Parameter1>
+            <_Parameter2>$(GameApiKey)</_Parameter2>
+        </AssemblyAttribute>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.9" />
+    </ItemGroup>
+
+</Project>

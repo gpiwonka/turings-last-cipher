@@ -1,0 +1,125 @@
+@* German version. Must state exactly the same facts as PrivacyEn.razor — if one changes, the
+   other changes in the same commit. The game itself stays English; this is a legal document,
+   not game content, and Austrian users need it in their own language. *@
+
+<div class="legal-doc" lang="de">
+    <h1>Datenschutz &amp; KI-Hinweis</h1>
+    <p class="updated">Stand: 9. November 2026</p>
+
+    <h2>Verantwortlicher</h2>
+    <p>
+        Georg Piwonka<br />
+        Reichsstrasse 150a, 6800 Feldkirch<br />
+        georg@piwonka.cc
+    </p>
+
+    <h2>Dieses Spiel verwendet KI</h2>
+    <p>
+        Der Assistent im Spiel ist keine Person. Seine Hinweise und Dialoge werden von
+        <strong>Anthropic Claude</strong> verfasst, einem Sprachmodell, aufgerufen
+        von unserem Server während des Spielens. Teile der Erzähltexte wurden ebenfalls mit
+        KI-Unterstützung entworfen und vor der Veröffentlichung geprüft.
+    </p>
+    <p>
+        Dafür übermittelt unser Server an Anthropic: den Namen der aktuellen Chiffre, den im
+        Spielinhalt hinterlegten Hinweis, den Szenentext und die Kapitelnummer.
+    </p>
+    <p>
+        <strong>Niemals übermittelt wird,</strong> was Sie eingeben. Ihre Entschlüsselungsversuche,
+        der Text, den Sie in das Frequenzanalyse-Werkzeug einfügen, und die von Ihnen eingestellten
+        Rotorpositionen werden nicht an Anthropic weitergegeben — in der App verlassen sie Ihr Gerät
+        überhaupt nicht.
+    </p>
+    <p>
+        Die Anfrage stellt unser Server, nicht Ihr Gerät — Anthropic erhält Ihre IP-Adresse daher
+        nicht. Die Verarbeitung findet auf Anthropic-Infrastruktur statt, die außerhalb der EU/des
+        EWR liegen kann. Siehe die
+        <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">Datenschutzerklärung von Anthropic</a>.
+        Ist der KI-Dienst nicht erreichbar, weicht das Spiel auf fest hinterlegte Texte aus und
+        bleibt vollständig spielbar.
+    </p>
+    <p>
+        Ob der Assistent die Wahrheit sagt, entscheiden die Spielregeln, nicht die KI. Die Prüfung
+        Ihrer Rätsellösungen erfolgt ausschließlich durch deterministischen Programmcode — niemals
+        durch ein Sprachmodell.
+    </p>
+
+    <h2>Was das Spiel an unseren Server sendet</h2>
+    <p>
+        <strong>In der App:</strong> Das Spiel läuft vollständig auf Ihrem Gerät. Die Geschichte
+        ist im App-Paket enthalten; Rätsel, Lösungsprüfung und die Enigma-Maschine werden lokal
+        berechnet. Nichts, was Sie eingeben, verlässt Ihr Gerät. Die einzige Anfrage der App an uns
+        betrifft die Formulierung des Assistenten und enthält nur die Kennung der aktuellen Szene —
+        und das Spiel bleibt vollständig spielbar, wenn diese Anfrage nie zustande kommt.
+    </p>
+    <p>
+        <strong>In der Browser-Version:</strong> Die Kennung der Szene, Ihre eingegebenen Antworten,
+        der Text für die Frequenzanalyse und Ihre Enigma-Rotorpositionen werden an unseren Server
+        übermittelt, dort im Arbeitsspeicher verarbeitet und das Ergebnis unmittelbar zurückgegeben.
+    </p>
+    <p>
+        In beiden Fällen wird nichts, was Sie eingeben, in eine Datenbank oder Datei geschrieben.
+        Das Spiel hat keine Benutzerkonten, keine Profile und keine Speicherstände — Ihr Fortschritt
+        besteht nur innerhalb Ihrer aktuellen Browser- bzw. App-Sitzung.
+    </p>
+
+    <h2>Kauf und Zahlung</h2>
+    <p>
+        Die App wird über den Microsoft Store, Google Play und den Apple App Store verkauft. Der
+        jeweilige Store ist der
+        Verkäufer: Er zieht die Zahlung ein, stellt den Beleg aus und wickelt Rückerstattungen ab
+        und ist für diesen Vorgang der Verantwortliche. Wir erhalten weder Ihre Zahlungsdaten noch
+        Ihre Anschrift — lediglich die Verkaufsberichte des Stores.
+    </p>
+    <p>
+        Unter Windows kann das Spiel bis zum Ende von Kapitel 1 kostenlos getestet werden. Ob Sie
+        die Vollversion besitzen, fragt die App beim Microsoft Store auf Ihrem Gerät ab; diese
+        Prüfung findet zwischen Ihrem Gerät und Microsoft statt, wir erhalten daraus nichts.
+    </p>
+    <p>
+        Siehe die Datenschutzerklärungen von
+        <a href="https://privacy.microsoft.com/de-de/privacystatement" target="_blank" rel="noopener">Microsoft</a>,
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google</a> und
+        <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">Apple</a>.
+    </p>
+
+    <h2>IP-Adresse</h2>
+    <p>
+        Ihre IP-Adresse wird verarbeitet, damit der Server Anfragebegrenzungen durchsetzen und den
+        Missbrauch des KI-Dienstes auf unsere Kosten verhindern kann. Dafür bestehen zwei Zähler:
+        einer für ein Ein-Minuten-Fenster und einer, der um Mitternacht UTC zurückgesetzt wird.
+        Beide halten ausschließlich die Adresse und eine Anzahl von Anfragen im Arbeitsspeicher und
+        werden niemals mit Ihren Eingaben verknüpft.
+    </p>
+    <p>
+        Zusätzlich kann der dem Spiel vorgelagerte Webserver IP-Adressen in seinen Zugriffsprotokollen
+        erfassen: Löschung nach 7 Tagen.
+    </p>
+    <p>
+        Rechtsgrundlage: unser berechtigtes Interesse an der Verfügbarkeit des Dienstes und an der
+        Abwehr von Missbrauch (Art. 6 Abs. 1 lit. f DSGVO).
+    </p>
+
+    <h2>Keine Cookies, kein Tracking</h2>
+    <p>
+        Dieses Spiel setzt keine Cookies, speichert nichts im lokalen Speicher Ihres Browsers und
+        enthält keine Analyse-, Werbe- oder Drittanbieter-Tracker. Die mobile App fordert
+        ausschließlich Internetzugriff an — keinen Standort, keine Kontakte, keine Kamera, keinen
+        Dateizugriff und keine Gerätekennungen.
+    </p>
+
+    <h2>Ihre Rechte</h2>
+    <p>
+        Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung,
+        Widerspruch und Datenübertragbarkeit. Da das Spiel nichts speichert, was Sie identifiziert,
+        liegen in der Praxis über kurzlebige Server-Protokolle hinaus keine personenbezogenen Daten
+        vor, die herausgegeben oder gelöscht werden könnten.
+    </p>
+    <p>
+        Sie können sich außerdem bei der Österreichischen Datenschutzbehörde beschweren,
+        Barichgasse 40–42, 1030 Wien, <a href="mailto:dsb@dsb.gv.at">dsb@dsb.gv.at</a>.
+    </p>
+
+    <h2>Kontakt</h2>
+    <p>georg@piwonka.cc</p>
+</div>

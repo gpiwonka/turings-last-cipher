@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The game UI, shared verbatim by the Blazor WASM client (web) and the MAUI Blazor
+       Hybrid app (Windows/iOS/Android). Only the HttpClient base address differs per host. -->
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="9.0.17" />
+  </ItemGroup>
+
+</Project>

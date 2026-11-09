@@ -1,0 +1,20 @@
+@* The masthead lockup: rotor mark + wordmark.
+
+   The mark is inlined rather than loaded from wwwroot so it needs no asset path — the web build
+   would resolve it under _content/TuringsLastCipher.Ui/, the MAUI build from the package, and
+   the two drift apart the moment one of them moves. Inlining also lets it take its colours from
+   the CSS variables, so it tracks the palette in app.css instead of hard-coding a second copy.
+
+   This is the simplified mark, matching favicon.svg: at masthead size the 26-tick ring in the
+   app icon turns to mush. *@
+
+<span class="logo">
+    <svg class="logo-mark" viewBox="0 0 456 456" aria-hidden="true" focusable="false">
+        <circle cx="228" cy="228" r="136" fill="none" stroke="currentColor" stroke-width="18" />
+        <line x1="228" y1="136" x2="228" y2="104"
+              stroke="var(--amber)" stroke-width="26" stroke-linecap="round" />
+        <rect x="164" y="166" width="128" height="32" fill="currentColor" />
+        <rect x="212" y="166" width="32" height="124" fill="currentColor" />
+    </svg>
+    <span class="logo-text">TURING'S LAST CIPHER</span>
+</span>

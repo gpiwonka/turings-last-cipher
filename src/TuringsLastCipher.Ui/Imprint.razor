@@ -1,0 +1,26 @@
+@* Same language-switch shell as PrivacyNotice, so both legal documents behave identically. *@
+
+<div class="lang-switch">
+    <button class="linklike @(_german ? "" : "current")" @onclick="() => _german = false" lang="en">English</button>
+    <span aria-hidden="true">·</span>
+    <button class="linklike @(_german ? "current" : "")" @onclick="() => _german = true" lang="de">Deutsch</button>
+</div>
+
+@if (_german)
+{
+    <ImprintDe />
+}
+else
+{
+    <ImprintEn />
+}
+
+@code {
+    /// <summary>Which language to open with. The /impressum route starts on German.</summary>
+    [Parameter]
+    public bool German { get; set; }
+
+    private bool _german;
+
+    protected override void OnInitialized() => _german = German;
+}

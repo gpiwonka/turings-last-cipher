@@ -22,6 +22,9 @@ html, body {
     display: flex;
     justify-content: center;
     padding: 2rem 1rem 4rem;
+    /* Without this the padding is added on top of the 100vh, which overflows the viewport by
+       exactly 6rem and leaves a scrollbar on a screen that has nothing left to scroll to. */
+    box-sizing: border-box;
 }
 
 .screen {
@@ -30,12 +33,37 @@ html, body {
 }
 
 .title {
-    letter-spacing: 0.35em;
     font-size: 1.1rem;
-    color: var(--amber);
     border-bottom: 1px solid var(--line);
     padding-bottom: 0.75rem;
     margin-bottom: 1.5rem;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    /* The mark inherits this through currentColor; only the rotor's index tick breaks out of it. */
+    color: var(--ink);
+}
+
+.logo-mark {
+    width: 1.7em;
+    height: 1.7em;
+    flex: none;
+}
+
+.logo-text {
+    letter-spacing: 0.35em;
+    color: var(--amber);
+    /* letter-spacing pads the last glyph too, which visually pulls the lockup off-centre. */
+    margin-right: -0.35em;
+}
+
+/* Narrow phones: the wordmark plus a 0.35em gap after every letter no longer fits on one line. */
+@media (max-width: 400px) {
+    .title { font-size: 0.95rem; }
+    .logo-text { letter-spacing: 0.2em; margin-right: -0.2em; }
 }
 
 .chapter {
@@ -218,3 +246,129 @@ html, body {
 }
 
 .loading-progress-text:after { content: var(--blazor-load-percentage-text, "Loading"); }
+
+/* Persistent AI disclosure + privacy link. Fixed, so it never adds to the page height; the
+   terminal's 4rem bottom padding leaves room for it. */
+.legal {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 0.5rem 1rem;
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    color: var(--ink-dim);
+    font-size: 0.7rem;
+}
+
+/* Not scoped to .legal — the language switch inside the notice uses it too. */
+.linklike {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: var(--amber);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(0, 0, 0, 0.75);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 1rem;
+    overflow-y: auto;
+}
+
+.overlay-panel {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    max-width: 680px;
+    width: 100%;
+    margin: auto;
+    padding: 1.5rem;
+}
+
+.overlay-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+}
+
+/* Keep the heading clear of the close button. */
+.legal-doc h1 { padding-right: 6rem; }
+
+/* The router's FocusOnNavigate puts focus on the first h1, which would otherwise draw a focus
+   ring around the heading. Keyboard users still get rings on the controls that need them. */
+h1:focus { outline: none; }
+
+.lang-switch {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    color: var(--ink-dim);
+    font-size: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.lang-switch .current {
+    color: var(--ink);
+    text-decoration: none;
+    cursor: default;
+}
+
+/* Legal copy: readable prose, still unmistakably the same terminal. */
+.legal-doc h1 { font-size: 1rem; letter-spacing: 0.2em; color: var(--amber); }
+.legal-doc h2 { font-size: 0.8rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--ink-dim); margin-top: 1.75rem; }
+.legal-doc p { margin: 0.6rem 0; }
+.legal-doc a { color: var(--amber); }
+.legal-doc code { color: var(--amber); }
+.legal-doc .updated { color: var(--ink-dim); font-size: 0.75rem; }
+
+/* Placeholders the operator must replace before publishing — deliberately hard to overlook. */
+.legal-doc .fill-in {
+    border-left: 2px solid var(--bad);
+    padding-left: 0.75rem;
+    color: var(--bad);
+}
+
+.back { margin-top: 2rem; }
+.back a { color: var(--amber); }
+
+/* Native shell (MAUI BlazorWebView). The safe-area div only exists in the app's host page, so
+   these rules are inert on the web. Keep the terminal clear of the notch and the home bar. */
+.status-bar-safe-area {
+    height: env(safe-area-inset-top, 0px);
+    background: var(--bg);
+}
+
+.terminal {
+    padding-top: max(2rem, env(safe-area-inset-top, 0px));
+    padding-bottom: max(4rem, env(safe-area-inset-bottom, 0px));
+}
+
+html {
+    -webkit-text-size-adjust: 100%;   /* stop iOS reflowing the monospace layout */
+}
+
+body {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Touch devices have no hover; the inverted state would stick after a tap. */
+@media (hover: none) {
+    .btn:hover:not(:disabled) { background: transparent; color: var(--ink); }
+    .btn:active:not(:disabled) { background: var(--ink); color: var(--bg); }
+}

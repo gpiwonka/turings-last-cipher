@@ -1,0 +1,36 @@
+// Copy to "appsettings.Production.json" next to TuringsLastCipher.Api.dll on the server.
+// ASP.NET Core loads it automatically (the default environment is Production), so every setting
+// below works without a single environment variable. The real file is gitignored — keep it that
+// way, it holds secrets. Comments and trailing commas are fine in ASP.NET Core's JSON reader.
+{
+  // Anthropic API key (platform.claude.com -> API Keys). Omit or leave empty and the assistant
+  // falls back to static text; the game stays fully playable either way. Changes are picked up
+  // without restarting the app.
+  "ANTHROPIC_API_KEY": "",
+
+  // Optional. Defaults to claude-opus-5-5; "claude-haiku-5-5" is far cheaper for these short lines.
+  // "ANTHROPIC_MODEL": "",
+
+  // Shared key the native app must send in X-Api-Key. Generate with: openssl rand -base64 32
+  // Build the app with the same value: dotnet build ... -p:GameApiKey=<key>
+  // Leave empty to keep /api open (rate limits still apply) — required if a browser client
+  // is meant to reach this instance.
+  "GAME_API_KEY": "",
+
+  // Budget for the two endpoints that call Claude, per caller IP. Defaults shown; raise or
+  // lower without rebuilding. A player puzzling over a cipher needs a handful a minute —
+  // these exist to bound what a script can cost you, not to ration honest play.
+  "LLM_PER_MINUTE": 5,
+  "LLM_PER_DAY": 200,
+
+  // true only when a reverse proxy (nginx, Traefik, IIS/ARR) sits in front, so rate limits
+  // partition by the real client IP instead of the proxy's. On a directly exposed app this
+  // would let callers spoof their origin via X-Forwarded-For.
+  "TRUST_PROXY": false,
+
+  // Where Kestrel listens, if the host does not dictate it (IIS does).
+  // "Urls": "http://localhost:5000",
+
+  // Absolute path to story.json if it does not sit beside the binary.
+  // "STORY_PATH": ""
+}

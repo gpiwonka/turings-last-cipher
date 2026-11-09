@@ -1,13 +1,17 @@
 using System.Net.Http.Json;
 
-namespace TuringsLastCipher.Client;
+namespace TuringsLastCipher.Ui;
 
-/// <summary>Typed wrapper over the game's server endpoints. All puzzle truth stays on the server.</summary>
-public sealed class GameApi
+/// <summary>
+/// Plays the game against the server: all puzzle truth stays there and the plaintext never
+/// reaches this process. Used by the web build. Paths are relative, so the host decides the base
+/// address — same-origin for the browser client.
+/// </summary>
+public sealed class RemoteGameApi : IGameApi
 {
     private readonly HttpClient _http;
 
-    public GameApi(HttpClient http) => _http = http;
+    public RemoteGameApi(HttpClient http) => _http = http;
 
     public Task<SceneView?> StartAsync()
         => _http.GetFromJsonAsync<SceneView>("api/start");

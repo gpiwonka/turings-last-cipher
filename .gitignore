@@ -13,6 +13,10 @@ publish/
 *.user
 *.suo
 
-# Secrets — the Gemini key must never be committed
+# Secrets — the Anthropic key and the app's shared key must never be committed.
+# The server's real config lives in appsettings.Production.json; the committed
+# .example file documents it.
 appsettings.*.local.json
+appsettings.local.json
+appsettings.Production.json
 .env

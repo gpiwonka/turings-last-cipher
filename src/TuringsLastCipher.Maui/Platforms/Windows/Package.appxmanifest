@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- The $placeholder$ tokens are substituted by the MAUI build from ApplicationTitle,
+     ApplicationId and the version properties in the csproj — leave them alone.
+
+     Identity/@Name, Identity/@Publisher and PublisherDisplayName are the values Partner Center
+     issued for this app (Store ID 9PCNZL4TJWLM) and must match it exactly, or the upload is
+     rejected. Name is written out rather than left as the maui-package-name-placeholder token,
+     so the build does not substitute ApplicationId for it — that token is what produced the old
+     com.gpiwonka.turingslastcipher identity.
+
+     Identity/@Version is overwritten from the csproj version properties at build time; its
+     fourth component must stay 0, which the Store reserves for itself. -->
+
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity Name="54076piwonka.TURINGSLASTCIPHER" Publisher="CN=83C65A29-5AA0-4851-A520-6663B04A6E98" Version="0.0.0.0" />
+
+  <mp:PhoneIdentity PhoneProductId="D9C01914-E848-4375-A3B3-225A03AF914A" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
+
+  <Properties>
+    <DisplayName>$placeholder$</DisplayName>
+    <PublisherDisplayName>piwonka</PublisherDisplayName>
+    <Logo>$placeholder$.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.17763.0" MaxVersionTested="10.0.19041.0" />
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.19041.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="x-generate" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
+      <uap:VisualElements
+        DisplayName="$placeholder$"
+        Description="A cipher puzzle adventure about Alan Turing, with an AI assistant you should not entirely trust."
+        Square150x150Logo="$placeholder$.png"
+        Square44x44Logo="$placeholder$.png"
+        BackgroundColor="transparent">
+        <uap:DefaultTile Square71x71Logo="$placeholder$.png" Wide310x150Logo="$placeholder$.png" Square310x310Logo="$placeholder$.png" />
+        <uap:SplashScreen Image="$placeholder$.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- Desktop bridge app. internetClient is declared because the assistant's wording is
+         fetched over HTTPS; nothing else is requested. -->
+    <rescap:Capability Name="runFullTrust" />
+    <Capability Name="internetClient" />
+  </Capabilities>
+
+</Package>

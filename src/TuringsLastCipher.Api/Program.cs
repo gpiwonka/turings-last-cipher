@@ -1,27 +1,57 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using TuringsLastCipher.Api;
 using TuringsLastCipher.Core.Ciphers;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Cloud Run injects PORT and expects the server to listen on 0.0.0.0. Honour it when present.
-string? port = Environment.GetEnvironmentVariable("PORT");
-if (!string.IsNullOrWhiteSpace(port))
-    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+// Local, never-committed overrides. Loaded in every environment (unlike appsettings.Production
+// .json) so `dotnet run` picks up secrets too, and gitignored so they cannot leave the machine.
+builder.Configuration.AddJsonFile("appsettings.local.json", optional: true, reloadOnChange: true);
+
+// Behind a reverse proxy every request appears to come from the proxy, which would collapse
+// the whole internet into one rate limit bucket. Only enable this when a proxy really does sit
+// in front: it makes X-Forwarded-For authoritative, and a directly exposed app could be spoofed.
+bool trustProxy = builder.Configuration.GetValue("TRUST_PROXY", false);
+if (trustProxy)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        o.KnownNetworks.Clear();
+        o.KnownProxies.Clear();
+    });
+}
 
 builder.Services.AddSingleton<StoryProvider>();
 builder.Services.AddSingleton<AssistantService>();
-builder.Services.AddHttpClient<GeminiClient>();
+builder.Services.AddSingleton<ClaudeClient>();
+builder.Services.AddApiGate(builder.Configuration);
 
 var app = builder.Build();
 
 // Fail fast: load and validate story content before serving anything.
 var story = app.Services.GetRequiredService<StoryProvider>().Story;
 
-// Host the Blazor WebAssembly client from this same container.
+if (trustProxy)
+    app.UseForwardedHeaders();
+
+app.UseRateLimiter();
+
+// Host the Blazor WebAssembly client from this same app.
 app.UseBlazorFrameworkFiles();
 app.UseStaticFiles();
 
-var api = app.MapGroup("/api");
+// The shared key is optional: unset means an open API (the public web build), set means only
+// callers that ship the key — i.e. the native app — get through.
+string? sharedKey = builder.Configuration["GAME_API_KEY"];
+if (string.IsNullOrWhiteSpace(sharedKey))
+    app.Logger.LogWarning("GAME_API_KEY is not set: /api is reachable by anyone. Rate limits still apply.");
+else
+    app.Logger.LogInformation("GAME_API_KEY is set: /api requires the {Header} header.", ApiGate.HeaderName);
+
+var api = app.MapGroup("/api")
+    .RequireRateLimiting(ApiGate.DefaultPolicy)
+    .RequireSharedKey(sharedKey);
 
 api.MapGet("/start", () => story.Get(story.StartId).ToView());
 
@@ -37,15 +67,21 @@ api.MapPost("/solve", (SolveRequest req) =>
     return Results.Ok(new SolveResult(solved, solved ? puzzle.Next : null));
 });
 
+// These two reach Claude, so they carry the tighter per-minute window plus a daily ceiling
+// rather than the group's limit.
 api.MapPost("/hint", async (HintRequest req, AssistantService assistant, CancellationToken ct) =>
     story.TryGet(req.SceneId, out var scene)
         ? Results.Ok(await assistant.HintAsync(scene, ct))
-        : Results.NotFound());
+        : Results.NotFound())
+    .RequireRateLimiting(ApiGate.LlmPolicy)
+    .RequireDailyQuota();
 
 api.MapPost("/dialogue", async (DialogueRequest req, AssistantService assistant, CancellationToken ct) =>
     story.TryGet(req.SceneId, out var scene)
         ? Results.Ok(await assistant.DialogueAsync(scene, ct))
-        : Results.NotFound());
+        : Results.NotFound())
+    .RequireRateLimiting(ApiGate.LlmPolicy)
+    .RequireDailyQuota();
 
 // Frequency analysis is a player tool, computed by Core (never the LLM).
 api.MapPost("/frequency", (FrequencyRequest req) =>

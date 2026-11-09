@@ -4,7 +4,7 @@ namespace TuringsLastCipher.Api;
 
 /// <summary>
 /// Loads the story content from disk once at startup, validates it, and hands the in-memory
-/// <see cref="Story"/> to the endpoints. Validation failures throw so the container fails fast
+/// <see cref="Story"/> to the endpoints. Validation failures throw so the server fails fast at startup
 /// rather than serving a broken, unsolvable game.
 /// </summary>
 public sealed class StoryProvider

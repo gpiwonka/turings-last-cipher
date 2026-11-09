@@ -20,10 +20,10 @@ mirrors the Turing Test: if an AI can reproduce every thought of a person, is it
 ### Hard facts that shape decisions
 - **Deadline was June 21, 2026, 23:59 PDT — now past.** The game shipped; changes are
   maintenance or post-jam polish. Don't regress the live build for speculative work.
-- **Prize eligibility requires English.** The game UI **and** the submission post must be in
-  English (overall + "Best Ode to Alan Turing" + "Best Google AI Usage"). German is allowed
-  only for a non-prize completion badge. → **All player-facing text is English.** A German
-  localization may come later as a bonus, never at the cost of the English path.
+- **The jam is over and its prize rules no longer bind us** (no "Best Google AI Usage" claim to
+  protect — the assistant now runs on Claude). The game is still **English-first**: all
+  player-facing text is English. A German localization may come later as a bonus, never at the
+  cost of the English path.
 - Must be a **new** creation built during the jam. Reusing our own snippets is fine but must be
   disclosed in the submission post.
 - Handle Turing's biography (persecution, conviction, loss) with dignity. It is the emotional
@@ -33,83 +33,268 @@ mirrors the Turing Test: if an AI can reproduce every thought of a person, is it
 
 ## 2. Current state
 
-Solution + all three projects are scaffolded on **.NET 9** (pinned via `global.json`, because
-.NET 10 is the machine's default SDK). The playable **vertical slice** runs end-to-end:
+Solution + all five projects (`Core`, `Api`, `Ui`, `Client`, `Maui`) are on **.NET 9** (pinned
+via `global.json`, because .NET 10 is the machine's default SDK). The game runs end-to-end:
 
 - **Chapter 1** — Caesar → Atbash → Vigenère (classical, assistant truthful)
 - **Chapter 2** — Enigma-lite, solved with an in-game machine the player dials (`/api/enigma`)
 - **Chapter 3** — trust-erosion beat + a substitution puzzle where the assistant misleads
 - **Chapter 4** — the twist ending
 
-All driven by `content/scenes/story.json` (13 scenes). `dotnet test` is green (52 tests as of
-Aug 2026 — the count drifts as `[Theory]` rows expand); `dotnet publish` produces a single
-self-hosting container artifact, verified serving the WASM client + `/api/*` and running a full
-playthrough.
+All driven by `content/scenes/story.json` (13 scenes, 5 of them with a puzzle). Tests are green
+(52 as of Aug 2026 — the count drifts as `[Theory]` rows expand); `dotnet publish` produces a
+single self-hosting app, verified serving the WASM client + `/api/*` and running
+a full playthrough.
 
-**Shipped and live.** The jam deadline (June 21, 2026) has passed. The game is deployed on
-Cloud Run and Gemini is wired live (`gemini-2.5-flash`); static fallbacks still cover any
-outage. Public repo, MIT license, README, and submission drafts are in place — remaining
-human-only steps are tracked in `submission/CHECKLIST.md`.
+**Shipped and live.** The jam deadline (June 21, 2026) has passed. The assistant runs on
+**Claude** (`claude-opus-5-5` by default, Nov 2026 — replaced Gemini); static fallbacks still cover
+any outage. Public repo, MIT license, README,
+and submission drafts are in place — remaining human-only steps are in `submission/CHECKLIST.md`.
+
+Work since the jam has been **post-jam productization**, and it's where the uncommitted diff
+sits: the UI extracted into a shared `Ui` RCL, a **MAUI** native app (`com.gpiwonka.turingslastcipher`)
+that plays fully offline, API rate limiting + optional shared key (`ApiGate`), privacy/imprint
+documents for the app stores, and the move to shared hosting. Don't regress the live web build
+for any of it — that is now https://turingslastcipherapi.piwonka.cc, the only running instance.
 
 ---
 
 ## 3. Commands (.NET 9)
 
 ```bash
-dotnet build                          # build the solution
-dotnet test                           # run all xUnit tests
-dotnet test --filter "FullyQualifiedName~Enigma"   # run one test class/method
+# A bare `dotnet build` / `dotnet test` works too, but also builds MAUI for all three target
+# frameworks (slow, needs the workloads). Scope to a project for a quick loop.
+dotnet build src/TuringsLastCipher.Api             # server + WASM client + Core + Ui
+dotnet test tests/TuringsLastCipher.Core.Tests     # all xUnit tests (52 green, Aug 2026)
+dotnet test tests/TuringsLastCipher.Core.Tests --filter "FullyQualifiedName~Enigma"  # one class/method
 # Test classes available as ~filter targets: CipherRoundTripTests, CipherVectorTests,
 # SubstitutionKeyTests, CipherOracleTests, EnigmaTests, StoryAndSessionTests
 dotnet run --project src/TuringsLastCipher.Api     # run API + WASM (Development serves the client)
 dotnet publish src/TuringsLastCipher.Api -c Release -o publish   # single deployable artifact
+
+# Native app (MAUI). Always pass -f: the project is multi-targeted.
+dotnet build src/TuringsLastCipher.Maui -f net9.0-windows10.0.19041.0
+dotnet build src/TuringsLastCipher.Maui -f net9.0-android -t:Run # deploy + launch on a device
+dotnet build src/TuringsLastCipher.Maui -f net9.0-ios            # managed compile only on Windows
+
+# Windows Store package (MSIX, x64, unsigned — the Store signs it). See store/WINDOWS-PACKAGE.md.
+dotnet publish src/TuringsLastCipher.Maui -f net9.0-windows10.0.19041.0 -c Release \
+  -p:WindowsPackageType=MSIX -p:RuntimeIdentifierOverride=win10-x64 -p:AppxPackageSigningEnabled=false
 ```
+
+**Never delete `src/TuringsLastCipher.Maui/obj`.** MAUI's implicit global usings are generated
+in there and `dotnet restore` does not put them back, so every build afterwards fails with
+`CS0246: Window / ContentPage / MauiApp not found` — which reads like a broken project and
+isn't one. The publish command above regenerates them.
+
+**Two more Windows-Store settings that look like bugs and aren't** — `store/WINDOWS-PACKAGE.md`
+is the authority on both; read it before touching either:
+- `Platforms/Windows/Package.appxmanifest` spells `Identity/@Name` out as
+  `54076piwonka.TURINGSLASTCIPHER` with a publisher GUID, instead of MAUI's
+  `maui-package-name-placeholder` token. Those are the values Partner Center issued for Store ID
+  9PCNZL4TJWLM; letting MAUI substitute `ApplicationId` back in produces the *wrong* identity.
+- The csproj overrides `ApplicationDisplayVersion` to `1.0.2` and `ApplicationVersion` to `0`
+  **for the Windows TFM only**, because MAUI composes those into a four-part package version and
+  the Store rejects a non-zero fourth component. Android and iOS keep `1.0` / `1`, where
+  `ApplicationVersion` must stay > 0. Don't "harmonize" the two pairs. Bump the Windows
+  `ApplicationDisplayVersion` for every Store submission.
+- Because those two pairs differ, the csproj **pins `PackageVersion`**. NuGet otherwise derives it
+  from `ApplicationDisplayVersion`, and a per-TFM difference makes restore fail with `NU1105` for
+  *every* target — which surfaced as `CS0246: MauiApp / ContentPage / Window not found` and kept
+  solution-wide builds broken until Nov 2026. Don't remove the pin.
+
+**There is no CI.** `.github/workflows/` exists but is empty, so nothing runs the tests on push.
+Run
+`dotnet test tests/TuringsLastCipher.Core.Tests` yourself before calling a change done.
+
+The Debug `.apk` is **not standalone**: Fast Deployment keeps the .NET assemblies out of the
+package and pushes them separately, so `adb install` of it aborts at startup with
+`No assemblies found in .../.__override__/x86_64`. Use `-t:Run` (or Visual Studio) to deploy;
+for a sideloadable file build Release, or pass `-p:EmbedAssembliesIntoApk=true`.
 
 Notes:
 - The hosted WASM client is served automatically in **Development** (`dotnet run` → http://localhost:5259);
-  in **Production** it is served from `wwwroot` only after `dotnet publish` (that's the Cloud Run
+  in **Production** it is served from `wwwroot` only after `dotnet publish` (that's the deploy
   path). Running the unpublished app in Production env will 404 the client — expected, not a bug.
-- This stack matters for scoring: it keeps the build robust, and "deployed on Cloud Run,
-  calling the Gemini API" is exactly the story the Google AI category wants. Blazor **WASM**
-  (not Server) is deliberate — it avoids the SignalR circuit, fragile on Cloud Run scale-to-zero.
+- Blazor **WASM** (not Server) is deliberate — it avoids a persistent SignalR circuit, which
+  shared hosting handles poorly.
+- The MAUI project pulls the whole solution build onto the `android`/`ios`/`maui-windows`
+  workloads — the reason to scope commands to a project. **The deployment is unaffected**: the
+  Web Deploy profile targets the **Api project**, not the solution, so the
+  native app never enters a server build.
+- **iOS cannot be finished on Windows.** The managed compile succeeds and emits assemblies, but
+  there is no `.app` bundle — packaging, signing, simulator and device runs need a Mac (Pair to
+  Mac or a Mac build host) plus an Apple Developer account for anything beyond the simulator.
 
-### Configuration (all read through `IConfiguration`, i.e. env vars work)
+### Configuration
+
+Everything below goes through `IConfiguration`, so each setting can come from an environment
+variable **or** from `appsettings.Production.json` beside the binary — that file is loaded
+automatically (the default environment is Production) and needs no host support at all, which
+matters on shared hosting where env vars aren't available. It is gitignored because it holds
+secrets; `appsettings.Production.json.example` documents the keys.
+
+Three config files, and the difference matters:
+
+| File | Committed? | Loaded when |
+| --- | --- | --- |
+| `appsettings.json` | **yes, tracked** | always — logging + `AllowedHosts` only. **Never put a key here.** |
+| `appsettings.local.json` | no (gitignored) | always, in *every* environment — `Program.cs` adds it explicitly. This is the dev-secrets file: it's what makes `dotnet run` reach Claude. |
+| `appsettings.Production.json` | no (gitignored) | Production only (the default env) — the deployed server's real config. |
+
+Because `appsettings.json` is tracked, a secret dropped into it leaks on the next commit. Put it
+in `appsettings.local.json` instead — same effect locally, no risk.
 
 | Key | Effect |
 | --- | --- |
-| `GEMINI_API_KEY` | Unset → `GeminiClient.Enabled == false` → every assistant line uses the static per-policy fallback. The game is fully playable without it. |
-| `GEMINI_MODEL` | Defaults to `gemini-2.5-flash`. |
+| `ANTHROPIC_API_KEY` | Unset → `ClaudeClient` returns null → every assistant line uses the static per-policy fallback. The game is fully playable without it. Read on **every call**, so editing it in `appsettings.Production.json` takes effect without a restart. Anthropic keys don't expire on their own. |
+| `ANTHROPIC_MODEL` | Defaults to `claude-opus-5-5`. `claude-haiku-5-5` is ~40× cheaper for these 1-2 sentence lines. |
 | `STORY_PATH` | Overrides story lookup. Otherwise: `content/scenes/story.json` beside the binary (copied there by an `Api.csproj` `<Content Link=…>`), then a dev fallback two levels up from the content root. |
-| `PORT` | Cloud Run injects it; `Program.cs` then binds `http://0.0.0.0:$PORT`. Unset → normal Kestrel/launchSettings behavior. |
+| `GAME_API_KEY` | Unset → `/api` is open (the public web build). Set → every `/api` call must carry that value in `X-Api-Key`, which only the native app ships. Startup logs which mode is active. |
+| `LLM_PER_MINUTE` / `LLM_PER_DAY` | Per-IP budget for `/api/hint` and `/api/dialogue`, the only endpoints that cost money. Default 5/min and 200/day. |
+| `TRUST_PROXY` | Set to `true` **only** behind a reverse proxy. Makes `X-Forwarded-For` authoritative so rate limits partition by real client IP; on a directly exposed app it would let anyone spoof their identity. |
 
-### Deploy (Google Cloud Run)
+### Access control (`Api/ApiGate.cs`)
+
+Rate limiting is the part that actually protects something: `/api/hint` and `/api/dialogue` spend
+money on Claude, so they carry a tighter per-IP budget (5/min by default) than the rest of the
+group (120/min), plus a per-day ceiling. Endpoint-level policy overrides the group's, which is
+why the two LLM endpoints re-declare it; the daily cap is a separate endpoint filter
+(`DailyQuota`) because the middleware applies only one rate-limit policy per endpoint.
+
+A hint prompt is ~100 input tokens and the line ~34 output tokens, plus a little thinking —
+fractions of a cent on any model (most on Opus, least on Haiku). The limits exist
+to bound scripted abuse, not honest play.
+
+The shared key is a **speed bump, not authentication** — it ships inside the app package and can
+be pulled out of an APK or read off the wire. Never let it guard anything that matters; the
+oracle staying server-side is what keeps the game honest. The app gets the key injected at build
+time (`-p:GameApiKey=…` or a `GAME_API_KEY` env var) so it stays out of source control:
 
 ```bash
-gcloud run deploy turings-last-cipher --source . --region us-central1 \
-  --allow-unauthenticated --set-env-vars GEMINI_API_KEY=...
+dotnet build src/TuringsLastCipher.Maui -f net9.0-android -p:GameApiKey=<key>
 ```
 
-`--source .` picks up the root `Dockerfile` (multi-stage, SDK 9 → `aspnet:9.0`) rather than
-buildpacks. Live at https://turings-last-cipher-336966558985.us-central1.run.app.
+### Deploy — one live server
+
+**Windows shared hosting (siteasp.net)** — https://turingslastcipherapi.piwonka.cc. Despite the
+name it serves the whole thing: the WASM client at `/`, the game routes, and `/api/*`. Published
+with Web Deploy via `Api/Properties/PublishProfiles/site84244-WebDeploy.pubxml` (Visual Studio
+*Publish*, or `dotnet publish -p:PublishProfile=site84244-WebDeploy`). This host gives no env
+vars, which is the whole reason `appsettings.Production.json` exists — copy it beside the DLL
+after publishing. It sits behind IIS, so `TRUST_PROXY` belongs here.
+
+`Maui/ApiConfig.HostedBaseUrl` hard-codes this URL. Change it and the shipped app changes target
+— the constant and the deployment must move together, and it must stay **HTTPS**.
+
+There is no container/Docker path any more (removed Nov 2026, deliberately). Web Deploy to the
+shared host is the only deployment — don't reintroduce a `Dockerfile` or `PORT` handling.
 
 ---
 
 ## 4. Architecture
 
-Single ASP.NET Core container hosts the Blazor WASM client (`UseBlazorFrameworkFiles()`) and
-exposes `/api/*`. The game is **stateless** server-side: the client tracks the current scene id;
-the server is the authority for solution checking and never sends the plaintext to the client.
+A single ASP.NET Core app hosts the Blazor WASM client (`UseBlazorFrameworkFiles()`) and
+exposes `/api/*`. The game is **stateless** server-side: the client tracks the current scene id.
+For the **web** build the server is the authority for solution checking and never sends the
+plaintext to the browser; the **packaged app** runs the same `Core` logic locally instead — see
+"The two clients" below.
 
 ```
 src/
   TuringsLastCipher.Core/    # ciphers, oracle, scene models, deterministic game logic.
                              #   Pure & testable: NO I/O, NO LLM calls, NO ASP.NET deps.
-  TuringsLastCipher.Api/     # ASP.NET Core Minimal API: hosts WASM + endpoints + Gemini proxy
-  TuringsLastCipher.Client/  # Blazor WASM UI (single terminal-themed game page)
+  TuringsLastCipher.Api/     # ASP.NET Core Minimal API: hosts WASM + endpoints + Claude proxy
+  TuringsLastCipher.Ui/      # Razor Class Library: the game UI, shared by both clients
+  TuringsLastCipher.Client/  # Blazor WASM host (web) — served by the Api
+  TuringsLastCipher.Maui/    # .NET MAUI Blazor Hybrid host (Windows/iOS/Android)
 tests/
   TuringsLastCipher.Core.Tests/   # xUnit — the cipher oracle must be bulletproof
 content/scenes/story.json  # content-driven story graph (designers add scenes without code)
 ```
+
+### The two clients (Core/Api are shared unchanged)
+`TuringsLastCipher.Ui` holds everything the player sees — `Pages/Game.razor`, `MainLayout`,
+`GameApi`, the DTO mirrors, and `wwwroot/css/app.css`. Both hosts render the *same* components;
+they differ only in how they reach the server:
+
+- **Web** (`Client`) — Blazor WASM, served by the Api, so the API is same-origin
+  (`HostEnvironment.BaseAddress`). Static assets resolve via `_content/TuringsLastCipher.Ui/…`.
+- **Native** (`Maui`) — a `BlazorWebView` renders the identical components, but the game runs
+  **on the device**: `LocalGameApi` references `Core` directly and `story.json` ships as a
+  `MauiAsset`. The server is contacted only to phrase a hint, and `StaticAssistant` covers it
+  when that fails, so a bought copy keeps working with no server and no network. `ApiConfig`
+  holds that URL; it must be **HTTPS** (iOS ATS and Android's cleartext policy). Its `HttpClient`
+  is the **native** one, not browser `fetch`, so there is no CORS preflight.
+
+The UI talks to `IGameApi`, resolved to `RemoteGameApi` (web) or `LocalGameApi` (app) — the one
+place where two real implementations justify an interface.
+
+**Deliberate deviation:** for the packaged app the server is *not* the authority and the
+plaintext does live on the device. That is the price of a paid, offline-capable single-player
+game; a player who extracts the answers only spoils their own game. The web build keeps the
+original rule, and both still check answers with `CipherOracle`, never with a model.
+
+Put player-facing UI in `Ui`, never in a host project, or one platform silently drifts.
+
+### Free trial (Windows Store only)
+`ILicense` (in `Ui`) decides whether chapters after `Trial.LastFreeChapter` (= 1) are playable;
+`Game.razor` swaps in an unlock screen when a trial reaches Chapter 2 and continues at that exact
+scene after a purchase. Only Windows registers a real implementation, `Maui/Platforms/Windows/
+StoreLicense.cs` (`Windows.Services.Store`, buys Store ID 9PCNZL4TJWLM); the web build, Android
+and iOS use `FullLicense`. **It fails open**: only an active Store *trial* licence restricts —
+errors and unlicensed dev builds play in full, so a buyer is never locked out. The trial itself
+is switched on in Partner Center (see `store/WINDOWS-PACKAGE.md`). The web build is deliberately
+still complete and free.
+
+### Brand mark
+A rotor ring with an amber index tick and a `T` in the core — geometry only, **no `<text>`**,
+because MAUI's resizetizer rasterizes the SVG itself and has no font to rely on. Four copies
+exist on purpose, all in the `app.css` palette:
+
+| File | Role |
+| --- | --- |
+| `Maui/Resources/AppIcon/appiconfg.svg` | app icon foreground, full 26-tick ring; stays inside r=145 of the 456 canvas so Android's adaptive-icon crop can't clip it. `appicon.svg` is just the `#0a0e0a` backing plate. |
+| `Maui/Resources/Splash/splash.svg` | splash, same mark (background comes from `MauiSplashScreen Color=`) |
+| `Client/wwwroot/favicon.svg` + `favicon.png`/`icon-192.png` | browser tab; **simplified** — the tick ring turns to mush below ~48px |
+| `Ui/Logo.razor` | masthead lockup, inlined so it needs no asset path in either host and takes its colours from the CSS variables |
+
+Change the mark and all four move together — and re-check it at 16px, not just at full size.
+
+Store and post artwork derives from the same mark: `store/` (App Store / Play icons + feature
+graphic + `screenshots/`) and `submission/cover-1000x420.png` (DEV post cover).
+`store/README.md` records the slot and the constraints for each. The screenshots are captured
+from a **live playthrough**, never mocked up — if the UI changes, recapture rather than retouch. The feature graphic deliberately withholds the twist — a
+store listing is read before playing; the DEV cover states it, because the post is about the
+build.
+
+`src/Store/` is a **different directory** from `store/`, despite Windows treating the names as
+interchangeable, and it is untracked on purpose: it is the Partner Center import folder — the
+listing CSV plus copies of the seven images it references, whose masters are in `store/`. Update
+`store/`, then re-copy; never edit the copies. It is imported as a **folder**, not as a `.csv`,
+so it must keep containing exactly one `.csv` file, and the image paths inside the CSV must stay
+prefixed with the root folder name (`Store/01-envelope.png`). `store/WINDOWS-PACKAGE.md` maps
+every file to its listing field and records the two traps that make an import silently no-op.
+
+### Privacy & AI disclosure (`Ui/PrivacyNotice.razor`)
+`PrivacyNotice` is a language switch around `PrivacyEn` / `PrivacyDe`. It is rendered by the
+`/privacy` and `/datenschutz` routes (app stores need a linkable URL; the route only picks the
+starting language) and by an in-game overlay opened from the footer — a route change would
+restart the playthrough, since the game keeps no save state. The footer's AI line is always
+visible so the disclosure precedes the first interaction.
+
+`Imprint` mirrors the same shell (`ImprintEn` / `ImprintDe`, routes `/imprint` and `/impressum`)
+for the Austrian disclosure under § 5 ECG and § 25 MedienG. Both documents open from the footer.
+
+The German versions are a **deliberate exception** to the English-only rule in §6: they are legal
+documents for an Austrian operator, not game content. All *game* text stays English. Each pair
+must always state the same facts — change one, change the other in the same commit.
+
+**Every claim in that file must match the code.** It currently states: nothing the player types
+is stored or sent to Anthropic; Claude receives only the cipher name, the stored hint, the scene
+text and the chapter; IP addresses are processed only for rate limiting; no cookies, no
+analytics; the app requests only internet access. If a data flow changes, that file changes in
+the same commit. Operator identity and log-retention are `[PLACEHOLDER]`s marked in red.
 
 Keep `Core` free of framework/network dependencies so puzzle logic stays deterministic and
 unit-testable in isolation. JSON is parsed from **strings** in Core (`StoryJson`); file I/O
@@ -158,7 +343,7 @@ names (`"Caesar"`, `"Truthful"`); web-style camelCase, comments and trailing com
 - `plaintext` is the stored truth; the ciphertext the player sees is derived from it at runtime.
   Never hand-write ciphertext.
 - `StoryProvider` loads + `Story.Validate()`s at startup and **throws** on dangling `next`
-  targets or puzzles that don't round-trip, so bad content fails the container, not the player.
+  targets or puzzles that don't round-trip, so bad content fails the server at startup, not the player.
   `StoryAndSessionTests` covers the same rules — adding a scene needs no code change.
 
 ### Api endpoints (all server-side; key never exposed)
@@ -167,8 +352,9 @@ or Enigma positions), `POST /api/solve` (oracle check), `POST /api/hint` and `PO
 (assistant text under the server-decided policy), `POST /api/frequency` (Core tool), `POST
 /api/enigma` (decode tool with player-chosen rotor positions).
 
-### Gemini proxy (Api)
-`GeminiClient` is best-effort: missing key / network error / bad response all return null, and
+### Claude proxy (Api)
+`ClaudeClient` (official `Anthropic` NuGet SDK) is best-effort: missing key / network error /
+refusal / bad response all return null, and
 `AssistantService` falls back to static per-policy text so the game is **fully playable
 offline** (judges may have flaky networks). Prompts include the cipher name, the genuine hint,
 and the policy — **never the plaintext** — so a rendered hint cannot leak the answer, and a
@@ -176,10 +362,13 @@ misleading hint cannot block solving (the cipher + frequency tool always provide
 Puzzle plaintext generation is a design-time/cached step (generate → review → store in
 `content/` → encrypt in C#), never a live dependency.
 
-Two prompt/API details were paid for in debugging — don't undo them:
-- `gemini-2.5-flash` is a **thinking** model and reasoning tokens count against
-  `maxOutputTokens`, which truncated hints mid-sentence. `thinkingConfig.thinkingBudget = 0` is
-  deliberate — these are 1-2 sentence flavor lines that need no reasoning.
+Prompt/API details — don't undo them:
+- Thinking can't be switched off on current Claude models; `Effort.Low` keeps it short and
+  `MaxTokens = 2048` leaves room for it plus the line. A low cap would truncate the visible text
+  (the same failure Gemini had).
+- Server-side refusal fallback (`fallbacks: default`) is sent for every model **except Haiku**,
+  which has none and would answer the parameter with a 400 — i.e. every line would silently drop
+  to static text.
 - Send **only the active policy's directive**. Listing all three made the model echo the
   scaffolding ("Truthful: … Misleading: …") and leak the deception mechanic to the player.
 
@@ -190,16 +379,16 @@ Two prompt/API details were paid for in debugging — don't undo them:
 1. **Ciphers are deterministic C#; the LLM never performs crypto.** Encryption, decryption, and
    verification live entirely in `Core`. LLMs corrupt character-level crypto.
 2. **Truth lives in code, never in the model.** Every puzzle has a known plaintext in content;
-   the oracle is a deterministic comparison. Gemini output is never trusted as ground truth.
-3. **Gemini generates content/wording only** — flavor plaintext (finalized & stored before
+   the oracle is a deterministic comparison. Model output is never trusted as ground truth.
+3. **The LLM (Claude) generates content/wording only** — flavor plaintext (finalized & stored before
    encryption), hint phrasing, assistant dialogue. Never puzzle state, gates, or correctness.
 4. **The "unreliable AI" is scripted game logic.** The server owns the trust/deception state and
-   decides truthful/misleading/withholding; Gemini only renders text. A deceptive hint must
+   decides truthful/misleading/withholding; Claude only renders text. A deceptive hint must
    never make a puzzle unsolvable — a deterministic path to the solution always remains.
 5. **No real-world date gates block progression.** The solstice "unlock" is narrative framing
    only; never put a `DateTime.Now` check in front of any scene/ending (judges play later).
-6. **The API key never reaches the client.** Gemini is called only server-side via the proxy;
-   the Blazor client calls our own `/api/*`, never the Gemini API directly.
+6. **The API key never reaches the client.** Claude is called only server-side via the proxy;
+   the Blazor client calls our own `/api/*`, never the Claude API directly.
 
 ---
 
@@ -216,26 +405,21 @@ Two prompt/API details were paid for in debugging — don't undo them:
 
 ---
 
-## 7. Submission materials
+## 7. Submission materials (historical)
 
-Live status and the remaining human-only steps live in **`submission/CHECKLIST.md`** — treat it
-as the source of truth and update it there, not here. Alongside it: `DEV-POST.md` (the post
-draft), `VIDEO-SCRIPT.md` (voiceover + shot list), `BLOG-POST.md`.
-
-Standing requirements the drafts must keep satisfying: English game **and** post (prize
-eligibility); demo video with voiceover (template requirement); public repo + MIT license
-embedded in the post; disclosure of reused/own prior code and AI assistance; explicit category
-claims with the reasoning (Turing in mechanics + narrative; Google AI = Gemini API on Cloud Run).
+`submission/` holds the jam-era DEV post, video script, blog post and checklist. The jam is over;
+they describe the Gemini-era build and are kept as a record, not maintained. Don't update them
+to track the code.
 
 ---
 
 ## 8. Anti-patterns (reject these)
 
 - Asking the LLM to encrypt/decrypt or to judge a player's answer. ❌
-- Letting Gemini decide whether a hint lies. ❌
-- Calling the Gemini API from the Blazor client. ❌
-- Sending the puzzle plaintext (or Enigma positions) to the client or to Gemini. ❌
+- Letting the LLM decide whether a hint lies. ❌
+- Calling the Claude API from the Blazor client. ❌
+- Sending the puzzle plaintext (or Enigma positions) to the client or to the LLM. ❌
 - A real-world date check that blocks the ending. ❌
-- Blazor Server with a persistent circuit on Cloud Run scale-to-zero. ❌
+- Blazor Server with a persistent SignalR circuit. ❌
 - German player-facing text in the prize submission. ❌
 - Over-engineered layers around a few hundred lines of cipher logic. ❌

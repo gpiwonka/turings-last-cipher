@@ -1,0 +1,29 @@
+@* Language switch around the two notice bodies. The game itself stays English; the legal text
+   exists in German as well because the operator and much of the audience are Austrian. Both
+   bodies must always state the same facts — see PrivacyEn.razor / PrivacyDe.razor. *@
+
+<div class="lang-switch">
+    <button class="linklike @(_german ? "" : "current")" @onclick="() => _german = false" lang="en">English</button>
+    <span aria-hidden="true">·</span>
+    <button class="linklike @(_german ? "current" : "")" @onclick="() => _german = true" lang="de">Deutsch</button>
+</div>
+
+@if (_german)
+{
+    <PrivacyDe />
+}
+else
+{
+    <PrivacyEn />
+}
+
+@code {
+    /// <summary>Which language to open with. The /datenschutz route starts on German.</summary>
+    [Parameter]
+    public bool German { get; set; }
+
+    private bool _german;
+
+    // Set once, so the visitor's own choice is not overwritten on the next render.
+    protected override void OnInitialized() => _german = German;
+}

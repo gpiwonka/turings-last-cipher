@@ -1,4 +1,4 @@
-namespace TuringsLastCipher.Client;
+namespace TuringsLastCipher.Ui;
 
 // Client-side mirrors of the server DTOs. Deserialized from the /api/* responses.
 public record ChoiceView(string Text, string Next);
