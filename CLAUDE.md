@@ -46,7 +46,7 @@ via `global.json`, because .NET 10 is the machine's default SDK). The game runs 
 - **Chapter 4** — a Vigenère keyed on IMITATION whose plaintext sets up the twist, then the ending
 
 All driven by `content/scenes/story.json` (13 scenes, 9 of them with a puzzle; Nov 2026). Tests are green
-(57 as of Nov 2026 — the count drifts as `[Theory]` rows expand); `dotnet publish` produces a
+(66 as of Nov 2026 — the count drifts as `[Theory]` rows expand); `dotnet publish` produces a
 single self-hosting app, verified serving the WASM client + `/api/*` and running
 a full playthrough.
 
@@ -55,11 +55,12 @@ a full playthrough.
 any outage. Public repo, MIT license, README,
 and submission drafts are in place — remaining human-only steps are in `submission/CHECKLIST.md`.
 
-Work since the jam has been **post-jam productization**, and it's where the uncommitted diff
-sits: the UI extracted into a shared `Ui` RCL, a **MAUI** native app (`com.gpiwonka.turingslastcipher`)
-that plays fully offline, API rate limiting + optional shared key (`ApiGate`), privacy/imprint
-documents for the app stores, and the move to shared hosting. Don't regress the live web build
-for any of it — that is now https://turingslastcipherapi.piwonka.cc, the only running instance.
+Work since the jam has been **post-jam productization**: the UI extracted into a shared `Ui` RCL,
+a **MAUI** native app (`com.gpiwonka.turingslastcipher`) that plays fully offline, API rate
+limiting + optional shared key (`ApiGate`), privacy/imprint documents for the app stores, a
+Windows Store trial, the move to shared hosting, a **web purchase via PayPal** (tested
+end-to-end in the sandbox, Nov 2026) and **saved progress** (autosave + resume codes). Don't regress the live web build for any of it — that is
+https://turingslastcipherapi.piwonka.cc, the only running instance.
 
 ---
 
@@ -69,10 +70,11 @@ for any of it — that is now https://turingslastcipherapi.piwonka.cc, the only 
 # A bare `dotnet build` / `dotnet test` works too, but also builds MAUI for all three target
 # frameworks (slow, needs the workloads). Scope to a project for a quick loop.
 dotnet build src/TuringsLastCipher.Api             # server + WASM client + Core + Ui
-dotnet test tests/TuringsLastCipher.Core.Tests     # all xUnit tests (57 green, Nov 2026)
+dotnet test tests/TuringsLastCipher.Core.Tests     # all xUnit tests (66 green, Nov 2026)
 dotnet test tests/TuringsLastCipher.Core.Tests --filter "FullyQualifiedName~Enigma"  # one class/method
 # Test classes available as ~filter targets: CipherRoundTripTests, CipherVectorTests,
-# SubstitutionKeyTests, CipherOracleTests, EnigmaTests, StoryAndSessionTests, ShippedStoryTests
+# SubstitutionKeyTests, CipherOracleTests, EnigmaTests, StoryAndSessionTests, ShippedStoryTests,
+# ResumeCodeTests
 dotnet run --project src/TuringsLastCipher.Api     # run API + WASM (Development serves the client)
 dotnet publish src/TuringsLastCipher.Api -c Release -o publish   # single deployable artifact
 
@@ -156,6 +158,8 @@ in `appsettings.local.json` instead — same effect locally, no risk.
 | `STORY_PATH` | Overrides story lookup. Otherwise: `content/scenes/story.json` beside the binary (copied there by an `Api.csproj` `<Content Link=…>`), then a dev fallback two levels up from the content root. |
 | `GAME_API_KEY` | Unset → `/api` is open (the public web build). Set → every `/api` call must carry that value in `X-Api-Key`, which only the native app ships. Startup logs which mode is active. |
 | `LLM_PER_MINUTE` / `LLM_PER_DAY` | Per-IP budget for `/api/hint` and `/api/dialogue`, the only endpoints that cost money. Default 5/min and 200/day. |
+| `PAYPAL_CLIENT_ID` / `PAYPAL_SECRET` / `PAYPAL_PRICE` / `LICENSE_SECRET` | All four set → the **web** build sells everything past Chapter 1 through PayPal (see "Web purchase"). Any missing → the web build stays complete and free. `LICENSE_SECRET` signs the licence keys; changing it invalidates every key sold. |
+| `PAYPAL_MODE` / `PAYPAL_CURRENCY` | `sandbox` (default) or `live`; currency defaults to `EUR`. |
 | `TRUST_PROXY` | Set to `true` **only** behind a reverse proxy. Makes `X-Forwarded-For` authoritative so rate limits partition by real client IP; on a directly exposed app it would let anyone spoof their identity. |
 
 ### Access control (`Api/ApiGate.cs`)
@@ -248,8 +252,42 @@ scene after a purchase. Only Windows registers a real implementation, `Maui/Plat
 StoreLicense.cs` (`Windows.Services.Store`, buys Store ID 9PCNZL4TJWLM); the web build, Android
 and iOS use `FullLicense`. **It fails open**: only an active Store *trial* licence restricts —
 errors and unlicensed dev builds play in full, so a buyer is never locked out. The trial itself
-is switched on in Partner Center (see `store/WINDOWS-PACKAGE.md`). The web build is deliberately
-still complete and free.
+is switched on in Partner Center (see `store/WINDOWS-PACKAGE.md`).
+
+### Web purchase (PayPal)
+The web build sells the full game itself, via `Api/WebPurchase.cs` (Orders API v2 over plain REST,
+no SDK) and `Client/WebLicense.cs`. Unlike the Store trial it is **enforced by the server**:
+`/api/scene`, `/api/solve` and `/api/enigma` answer **402** for a scene past
+`Trial.LastFreeChapter` unless the request carries a valid `X-License` key; the client turns 402
+into the unlock screen (`TrialLockedException`). `/api/hint` and `/api/dialogue` stay open on
+purpose — they reveal nothing without the ciphertext, and the packaged app calls them keyless.
+
+- No accounts, no database. A completed capture becomes a key `<captureId>.<HMAC>` under
+  `LICENSE_SECRET`, kept in `localStorage` and sent on every request.
+- PayPal returns the player to `/?scene=<id>&token=<orderId>`; `Game.razor` claims the order
+  (`/api/purchase/claim` captures it) and continues at that scene. The same endpoint takes the
+  **transaction id from the PayPal receipt** — that is the restore path for a lost key.
+- A claim must carry our `custom_id`, be `COMPLETED`, and be at least today's price in the
+  configured currency — other sales on the same PayPal account never unlock the game.
+- The unlock screen shows the price and requires the EU withdrawal-waiver consent before buying
+  (`ILicense.IsDirectSale`); the Store build shows neither.
+- Unconfigured means off — the deployment without PayPal settings behaves exactly as before.
+- Read `custom_id` off the **capture**, never the purchase unit: the capture call's minimal
+  reply omits it on the unit, which rejected every fresh purchase until the sandbox test.
+
+### Saved progress
+Two complementary mechanisms, neither stored server-side:
+- **Autosave** (`Ui/SavedGame.cs`): the last scene id in `localStorage` (browser, or the MAUI web
+  view). The opening screen offers "Continue"; "Begin again" clears it. `Game.Enter` saves on every
+  scene change, including a locked one, so a reload returns to the unlock screen.
+- **Resume code** (`Core/Scenes/ResumeCode.cs`): `XXX-XXX`, derived from the scene id by FNV-1a,
+  shown under each scene and accepted on the opening screen (`/api/resume/{code}` on the web,
+  `Story.TryResume` in the app). Players write these down, so **never change the algorithm** —
+  `ResumeCodeTests` pins one value for that reason, and `Story.Validate()` rejects two scenes that
+  share a code. Renaming a scene id changes its code.
+- Neither is a gate: a code only names a scene; the licence check still decides what is playable.
+  Likewise `/?scene=<id>` (the PayPal return path) jumps anywhere — accepted, it only spoils the
+  player's own game.
 
 ### Brand mark
 A rotor ring with an amber index tick and a `T` in the core — geometry only, **no `<text>`**,
@@ -284,7 +322,7 @@ every file to its listing field and records the two traps that make an import si
 `PrivacyNotice` is a language switch around `PrivacyEn` / `PrivacyDe`. It is rendered by the
 `/privacy` and `/datenschutz` routes (app stores need a linkable URL; the route only picks the
 starting language) and by an in-game overlay opened from the footer — a route change would
-restart the playthrough, since the game keeps no save state. The footer's AI line is always
+drop the player back at the intro and lose the half-solved puzzle (the autosave keeps only the scene). The footer's AI line is always
 visible so the disclosure precedes the first interaction.
 
 `Imprint` mirrors the same shell (`ImprintEn` / `ImprintDe`, routes `/imprint` and `/impressum`)
@@ -297,7 +335,10 @@ must always state the same facts — change one, change the other in the same co
 **Every claim in that file must match the code.** It currently states: nothing the player types
 is stored or sent to Anthropic; Claude receives only the cipher name, the stored hint, the scene
 text and the chapter; IP addresses are processed only for rate limiting; no cookies, no
-analytics; the app requests only internet access. If a data flow changes, that file changes in
+analytics; the autosave (last scene id) in `localStorage`, never transmitted; resume codes say
+nothing about the player; after a web purchase, one licence key in `localStorage` and PayPal's payment record
+(name, e-mail, amount, transaction id) kept for the statutory period; the app requests only
+internet access. If a data flow changes, that file changes in
 the same commit. Operator identity and log-retention are `[PLACEHOLDER]`s marked in red.
 
 Keep `Core` free of framework/network dependencies so puzzle logic stays deterministic and
@@ -405,7 +446,8 @@ Prompt/API details — don't undo them:
 
 - **KISS, no speculative abstraction.** ~150 lines of cipher logic doesn't need factories or
   one-impl interfaces. `Nullable` and `ImplicitUsings` on; treat warnings seriously.
-- **All code, comments, identifiers, and player-facing strings in English** (prize requirement).
+- **All code, comments, identifiers, and player-facing strings in English** (originally a prize rule; kept as the product's
+  language — the privacy/imprint German versions are the only exception, see §4).
 - Small pure functions in `Core`; side effects / I/O in `Api`/`Client`. Don't add packages
   without reason — the cipher work needs none.
 - **Vertical-slice first.** Priority order: Ch1 (classical) + Ch3 (trust erosion) are the
@@ -430,5 +472,6 @@ to track the code.
 - Sending the puzzle plaintext (or Enigma positions) to the client or to the LLM. ❌
 - A real-world date check that blocks the ending. ❌
 - Blazor Server with a persistent SignalR circuit. ❌
-- German player-facing text in the prize submission. ❌
+- German game text (story, UI, assistant lines) in place of English. ❌ (A localization may be
+  added beside English later; legal documents are the existing exception.)
 - Over-engineered layers around a few hundred lines of cipher logic. ❌

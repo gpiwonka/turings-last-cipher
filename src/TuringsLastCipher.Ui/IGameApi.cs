@@ -9,7 +9,11 @@ public interface IGameApi
 {
     Task<SceneView?> StartAsync();
 
+    /// <summary>Null when no scene has that id (e.g. a save from an older story version).</summary>
     Task<SceneView?> SceneAsync(string id);
+
+    /// <summary>The scene id a written-down resume code stands for, or null if it matches none.</summary>
+    Task<string?> ResumeAsync(string code);
 
     Task<SolveResult> SolveAsync(string sceneId, string answer);
 

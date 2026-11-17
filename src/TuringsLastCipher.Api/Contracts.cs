@@ -21,7 +21,8 @@ public record SceneView(
     int Chapter,
     IReadOnlyList<ChoiceView> Choices,
     PuzzleView? Puzzle,
-    bool IsEnding);
+    bool IsEnding,
+    string ResumeCode);
 
 public record SolveRequest(string SceneId, string Answer);
 public record SolveResult(bool Solved, string? Next);
@@ -36,6 +37,13 @@ public record FrequencyRequest(string Text);
 
 public record EnigmaToolRequest(string SceneId, IReadOnlyList<int> Positions);
 public record EnigmaToolResult(string Text);
+
+public record OfferResult(string Price);
+public record PurchaseRequest(string SceneId);
+public record PurchaseStarted(string Url);
+public record ClaimRequest(string Code);
+public record LicenseResult(string Key);
+public record ResumeResult(string SceneId);
 
 public static class SceneMapping
 {
@@ -52,6 +60,7 @@ public static class SceneMapping
             puzzle = new PuzzleView(p.Id, p.Cipher.Kind.ToString(), p.Ciphertext, p.Brief,
                 scene.EffectiveHintPolicy.ToString(), enigma);
         }
-        return new SceneView(scene.Id, scene.Text, scene.Chapter, choices, puzzle, scene.IsEnding);
+        return new SceneView(scene.Id, scene.Text, scene.Chapter, choices, puzzle, scene.IsEnding,
+            ResumeCode.For(scene.Id));
     }
 }

@@ -27,6 +27,13 @@ public sealed class Story
 
     public bool TryGet(string id, out Scene scene) => _scenes.TryGetValue(id, out scene!);
 
+    /// <summary>Finds the scene a <see cref="ResumeCode"/> stands for.</summary>
+    public bool TryResume(string? code, out Scene scene)
+    {
+        scene = _scenes.Values.FirstOrDefault(s => ResumeCode.Matches(s.Id, code))!;
+        return scene is not null;
+    }
+
     public Scene Get(string id)
         => _scenes.TryGetValue(id, out var scene)
             ? scene
@@ -43,6 +50,9 @@ public sealed class Story
 
         if (!_scenes.ContainsKey(StartId))
             problems.Add($"Start scene '{StartId}' does not exist.");
+
+        foreach (var clash in _scenes.Keys.GroupBy(ResumeCode.For).Where(g => g.Count() > 1))
+            problems.Add($"Scenes {string.Join(", ", clash.Select(id => $"'{id}'"))} share resume code {clash.Key}; rename one.");
 
         foreach (var scene in _scenes.Values)
         {

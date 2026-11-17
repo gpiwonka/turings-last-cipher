@@ -65,6 +65,12 @@ public sealed class LocalGameApi : IGameApi
         return story.TryGet(id, out var scene) ? ToView(scene) : null;
     }
 
+    public async Task<string?> ResumeAsync(string code)
+    {
+        var story = await StoryAsync();
+        return story.TryResume(code, out var scene) ? scene.Id : null;
+    }
+
     public async Task<SolveResult> SolveAsync(string sceneId, string answer)
     {
         var story = await StoryAsync();
@@ -137,6 +143,7 @@ public sealed class LocalGameApi : IGameApi
                 scene.EffectiveHintPolicy.ToString(), enigma);
         }
 
-        return new SceneView(scene.Id, scene.Text, scene.Chapter, choices, puzzle, scene.IsEnding);
+        return new SceneView(scene.Id, scene.Text, scene.Chapter, choices, puzzle, scene.IsEnding,
+            ResumeCode.For(scene.Id));
     }
 }

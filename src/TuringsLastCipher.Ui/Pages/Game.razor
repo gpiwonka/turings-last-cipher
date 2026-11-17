@@ -1,6 +1,8 @@
 @page "/"
 @inject IGameApi Api
 @inject ILicense License
+@inject NavigationManager Nav
+@inject SavedGame Save
 
 <PageTitle>Turing's Last Cipher</PageTitle>
 
@@ -23,20 +25,65 @@
 
         <section class="ending unlock">
             <p class="fin">— trial ends here —</p>
-            <p>Unlock the full game to keep reading. One purchase: no ads, no subscription.</p>
-            @if (_unlockFailed)
+            <p>
+                Unlock the full game to keep reading. One purchase@(_price is null ? "" : $" of {_price}"):
+                no ads, no subscription.
+            </p>
+            @if (License.IsDirectSale)
             {
-                <p class="feedback bad">The purchase did not go through. You can try again at any time.</p>
+                @* EU law: digital content delivered at once must come with this consent, or the
+                   buyer keeps a 14-day right of withdrawal. The store builds get it from the store. *@
+                <label class="consent">
+                    <input type="checkbox" @bind="_consent" disabled="@_busy" />
+                    I want the full game unlocked immediately, and I understand that I thereby lose my
+                    right of withdrawal.
+                </label>
+            }
+            @if (_unlockMessage is not null)
+            {
+                <p class="feedback bad">@_unlockMessage</p>
             }
             <div class="tools">
-                <button class="btn" @onclick="Unlock" disabled="@_busy">Unlock the full game</button>
-                <button class="btn ghost" @onclick="Restart" disabled="@_busy">Begin again</button>
+                <button class="btn" @onclick="Unlock" disabled="@(_busy || (License.IsDirectSale && !_consent))">Unlock the full game</button>
+                <button class="btn ghost" @onclick="BeginAgain" disabled="@_busy">Begin again</button>
             </div>
+            @if (License.IsDirectSale)
+            {
+                <details class="restore">
+                    <summary>Already bought it?</summary>
+                    <p>Enter the transaction ID from your PayPal receipt to unlock this browser.</p>
+                    <div class="solve">
+                        <input class="answer" placeholder="PayPal transaction ID" @bind="_receipt" disabled="@_busy" />
+                        <button class="btn ghost" @onclick="Restore" disabled="@_busy">Restore</button>
+                    </div>
+                </details>
+            }
         </section>
     }
     else
     {
         <p class="chapter">Chapter @_scene.Chapter</p>
+
+        @if (_scene.Id == _startId)
+        {
+            <section class="resume">
+                @if (_savedSceneId is not null)
+                {
+                    <button class="btn" @onclick="Continue" disabled="@_busy">Continue where you left off</button>
+                }
+                <details class="restore" open="@(_resumeMessage is not null)">
+                    <summary>Have a resume code?</summary>
+                    <div class="solve">
+                        <input class="answer" placeholder="e.g. K7M-Q2P" @bind="_codeInput" disabled="@_busy" />
+                        <button class="btn ghost" @onclick="UseCode" disabled="@_busy">Continue</button>
+                    </div>
+                </details>
+                @if (_resumeMessage is not null)
+                {
+                    <p class="feedback bad">@_resumeMessage</p>
+                }
+            </section>
+        }
 
         <article class="narration">@_scene.Text</article>
 
@@ -131,8 +178,14 @@
         {
             <section class="ending">
                 <p class="fin">— end of transmission —</p>
-                <button class="btn ghost" @onclick="Restart">Begin again</button>
+                <button class="btn ghost" @onclick="BeginAgain">Begin again</button>
             </section>
+        }
+        else if (_scene.Id != _startId)
+        {
+            <p class="resume-code">
+                Resume code <code>@_scene.ResumeCode</code> — write it down to continue here on any device.
+            </p>
         }
     }
 </div>
@@ -149,15 +202,89 @@
     private int[] _enigmaPositions = Array.Empty<int>();
     private string? _enigmaOutput;
     private string? _lockedSceneId;
-    private bool _unlockFailed;
+    private string? _unlockMessage;
+    private string? _price;
+    private bool _consent;
+    private string _receipt = string.Empty;
+    private string? _startId;
+    private string? _savedSceneId;
+    private string _codeInput = string.Empty;
+    private string? _resumeMessage;
 
-    protected override Task OnInitializedAsync() => Restart();
+    /// <summary>Set when PayPal sends the player back: the scene to continue at.</summary>
+    [SupplyParameterFromQuery(Name = "scene")]
+    public string? ResumeScene { get; set; }
+
+    /// <summary>PayPal's order id, appended to the return URL after an approved payment.</summary>
+    [SupplyParameterFromQuery(Name = "token")]
+    public string? PayPalOrder { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Restart();
+        if (ResumeScene is not { Length: > 0 } scene)
+        {
+            // Offer the autosave on the opening screen; landing straight in it would hide
+            // "Begin again" from a player who wants a fresh start.
+            string? saved = await Save.LoadAsync();
+            _savedSceneId = saved is { Length: > 0 } && saved != _startId ? saved : null;
+            return;
+        }
+
+        // Back from PayPal. Drop the query first so a reload or bookmark cannot replay it.
+        string? order = PayPalOrder;
+        Nav.NavigateTo(Nav.BaseUri, replace: true);
+
+        _busy = true;
+        bool restored = order is not null && await License.RestoreAsync(order);
+        await Enter(scene);
+        if (order is not null && !restored)
+            _unlockMessage = "The payment could not be confirmed. If PayPal charged you, enter the transaction ID from your receipt below.";
+        _busy = false;
+    }
 
     private async Task Restart()
     {
         _scene = await Api.StartAsync();
+        _startId = _scene?.Id;
         _lockedSceneId = null;
+        _resumeMessage = null;
         ResetSceneState();
+    }
+
+    private async Task BeginAgain()
+    {
+        await Save.ClearAsync();
+        _savedSceneId = null;
+        await Restart();
+    }
+
+    private async Task Continue()
+    {
+        if (_savedSceneId is not { } saved || _busy) return;
+        _busy = true;
+        if (await Enter(saved))
+        {
+            _savedSceneId = null;
+        }
+        else
+        {
+            // Saved by an older story version whose scene no longer exists.
+            await Save.ClearAsync();
+            _savedSceneId = null;
+            _resumeMessage = "That saved progress belongs to an older version of the story and cannot be continued.";
+        }
+        _busy = false;
+    }
+
+    private async Task UseCode()
+    {
+        if (string.IsNullOrWhiteSpace(_codeInput) || _busy) return;
+        _busy = true;
+        _resumeMessage = null;
+        if (await Api.ResumeAsync(_codeInput) is not { } sceneId || !await Enter(sceneId))
+            _resumeMessage = "That code does not match any point in the story. Check it and try again.";
+        _busy = false;
     }
 
     private async Task Go(string sceneId)
@@ -169,31 +296,69 @@
 
     /// <summary>
     /// Moves to a scene unless it lies past the trial, in which case the unlock screen takes its
-    /// place and the scene id is kept so a purchase can continue exactly there.
+    /// place and the scene id is kept so a purchase can continue exactly there. Either way the
+    /// scene becomes the autosave. False when no scene has that id; the screen stays as it was.
     /// </summary>
-    private async Task Enter(string sceneId)
+    private async Task<bool> Enter(string sceneId)
     {
-        var next = await Api.SceneAsync(sceneId);
-        if (next is not null && next.Chapter > Trial.LastFreeChapter && !await License.IsFullVersionAsync())
+        SceneView? next;
+        try
         {
-            _lockedSceneId = sceneId;
-            _unlockFailed = false;
-            return;
+            next = await Api.SceneAsync(sceneId);
+        }
+        catch (TrialLockedException)
+        {
+            // The web build: the server, not this client, decides what is unlocked.
+            await Lock(sceneId);
+            return true;
+        }
+
+        if (next is null)
+            return false;
+
+        if (next.Chapter > Trial.LastFreeChapter && !await License.IsFullVersionAsync())
+        {
+            await Lock(sceneId);
+            return true;
         }
 
         _scene = next;
         _lockedSceneId = null;
         ResetSceneState();
+        await Save.SaveAsync(sceneId);
+        return true;
+    }
+
+    private async Task Lock(string sceneId)
+    {
+        _lockedSceneId = sceneId;
+        _unlockMessage = null;
+        await Save.SaveAsync(sceneId);
+        if (License.IsDirectSale)
+            _price ??= await License.PriceAsync();
     }
 
     private async Task Unlock()
     {
         if (_lockedSceneId is null || _busy) return;
         _busy = true;
-        if (await License.PurchaseAsync())
+        _unlockMessage = null;
+        if (await License.PurchaseAsync(_lockedSceneId))
             await Enter(_lockedSceneId);
         else
-            _unlockFailed = true;
+            _unlockMessage = "The purchase did not go through. You can try again at any time.";
+        _busy = false;
+    }
+
+    private async Task Restore()
+    {
+        if (_lockedSceneId is null || string.IsNullOrWhiteSpace(_receipt) || _busy) return;
+        _busy = true;
+        _unlockMessage = null;
+        if (await License.RestoreAsync(_receipt))
+            await Enter(_lockedSceneId);
+        else
+            _unlockMessage = "That transaction could not be verified. Check the ID on your PayPal receipt.";
         _busy = false;
     }
 

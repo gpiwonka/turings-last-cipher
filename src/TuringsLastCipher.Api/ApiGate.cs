@@ -26,6 +26,9 @@ public static class ApiGate
     /// <summary>Per-minute policy for the endpoints that call Claude.</summary>
     public const string LlmPolicy = "api-llm";
 
+    /// <summary>Per-minute policy for the purchase endpoints, which call PayPal and verify receipts.</summary>
+    public const string PaymentPolicy = "api-pay";
+
     public static void AddApiGate(this IServiceCollection services, IConfiguration config)
     {
         int perMinute = config.GetValue("LLM_PER_MINUTE", 5);
@@ -41,6 +44,9 @@ public static class ApiGate
             options.AddPolicy(DefaultPolicy, ctx => Window(ctx, permitLimit: 120));
 
             options.AddPolicy(LlmPolicy, ctx => Window(ctx, permitLimit: perMinute));
+
+            // Enough to retry a failed checkout; too few to guess transaction ids.
+            options.AddPolicy(PaymentPolicy, ctx => Window(ctx, permitLimit: 5));
         });
     }
 

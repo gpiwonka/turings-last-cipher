@@ -16,8 +16,8 @@
 @if (_open is not Doc.None)
 {
     <div class="overlay" @onclick="Close">
-        @* Opened in place instead of navigating: the game keeps no save state, so a route change
-           would drop the player back at the intro. *@
+        @* Opened in place instead of navigating: a route change would drop the player back at the
+           intro, and the autosave keeps only the scene, not a half-typed answer or the dials. *@
         <div class="overlay-panel" @onclick:stopPropagation="true">
             <button class="btn ghost overlay-close" @onclick="Close">Close</button>
             @if (_open is Doc.Privacy)

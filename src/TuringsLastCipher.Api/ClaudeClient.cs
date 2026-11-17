@@ -57,7 +57,7 @@ public sealed class ClaudeClient
                 // If a safety classifier declines, the server re-serves the request on a
                 // suitable model inside the same call instead of returning nothing.
                 Betas = fallback ? ["server-side-fallback-2026-07-01"] : null,
-                Fallbacks = fallback ? new Default() : null,
+                Fallbacks = fallback ? (BetaFallbacksParam)new Default() : null,
                 System = system,
                 Messages = [new BetaUserMessageParam { Content = prompt }],
             }, ct);

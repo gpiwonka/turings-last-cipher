@@ -16,8 +16,27 @@ public sealed class RemoteGameApi : IGameApi
     public Task<SceneView?> StartAsync()
         => _http.GetFromJsonAsync<SceneView>("api/start");
 
-    public Task<SceneView?> SceneAsync(string id)
-        => _http.GetFromJsonAsync<SceneView>($"api/scene/{id}");
+    public async Task<SceneView?> SceneAsync(string id)
+    {
+        using var resp = await _http.GetAsync($"api/scene/{Uri.EscapeDataString(id)}");
+        if (resp.StatusCode == System.Net.HttpStatusCode.PaymentRequired)
+            throw new TrialLockedException();
+        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return null;
+        resp.EnsureSuccessStatusCode();
+        return await resp.Content.ReadFromJsonAsync<SceneView>();
+    }
+
+    public async Task<string?> ResumeAsync(string code)
+    {
+        string normalized = UrlSafe(code);
+        if (normalized.Length == 0) return null;
+        using var resp = await _http.GetAsync($"api/resume/{normalized}");
+        return resp.IsSuccessStatusCode ? (await resp.Content.ReadFromJsonAsync<ResumeResult>())?.SceneId : null;
+    }
+
+    /// <summary>Keeps only letters and digits so the code is safe in a URL path; the server normalizes the rest.</summary>
+    private static string UrlSafe(string code) => string.Concat(code.Where(char.IsAsciiLetterOrDigit));
 
     public async Task<SolveResult> SolveAsync(string sceneId, string answer)
     {

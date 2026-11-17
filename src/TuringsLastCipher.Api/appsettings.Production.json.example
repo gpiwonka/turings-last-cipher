@@ -31,6 +31,19 @@
   // Where Kestrel listens, if the host does not dictate it (IIS does).
   // "Urls": "http://localhost:5000",
 
+  // ---- Selling the full game in the browser through PayPal ------------------------------------
+  // All four must be set, or the web build stays complete and free (Chapter 1 is the free part).
+  // Credentials: developer.paypal.com -> Apps & Credentials -> your app (Sandbox or Live tab).
+  // "PAYPAL_CLIENT_ID": "",
+  // "PAYPAL_SECRET": "",
+  // "PAYPAL_PRICE": "4.99",
+  // Signs the licence keys browsers keep. Generate once (openssl rand -hex 32) and never change
+  // it: a new value invalidates every key already sold (buyers can restore from their receipt).
+  // "LICENSE_SECRET": "",
+  // "sandbox" (default) or "live". Sandbox credentials only work with sandbox, live with live.
+  // "PAYPAL_MODE": "sandbox",
+  // "PAYPAL_CURRENCY": "EUR",
+
   // Absolute path to story.json if it does not sit beside the binary.
   // "STORY_PATH": ""
 }

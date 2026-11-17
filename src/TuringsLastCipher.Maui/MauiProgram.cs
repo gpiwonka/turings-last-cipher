@@ -32,6 +32,8 @@ public static class MauiProgram
 		});
 		// The game runs on the device; the server is contacted only for the assistant's wording.
 		builder.Services.AddSingleton<IGameApi, LocalGameApi>();
+		// Scoped, because the web view's IJSRuntime is.
+		builder.Services.AddScoped<SavedGame>();
 		// Only the Windows Store build sells a trial; elsewhere the app is bought up front.
 #if WINDOWS
 		builder.Services.AddSingleton<ILicense, StoreLicense>();

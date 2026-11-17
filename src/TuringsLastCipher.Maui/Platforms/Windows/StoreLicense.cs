@@ -42,7 +42,14 @@ public sealed class StoreLicense : ILicense
         return _owned;
     }
 
-    public async Task<bool> PurchaseAsync()
+    /// <summary>The Store sells, prices and restores (per Microsoft account) the app itself.</summary>
+    public bool IsDirectSale => false;
+
+    public Task<string?> PriceAsync() => Task.FromResult<string?>(null);
+
+    public Task<bool> RestoreAsync(string receiptCode) => IsFullVersionAsync();
+
+    public async Task<bool> PurchaseAsync(string resumeSceneId)
     {
         try
         {

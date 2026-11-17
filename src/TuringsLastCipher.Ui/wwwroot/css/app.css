@@ -177,6 +177,32 @@ html, body {
 .bar .letter { font-size: 0.65rem; color: var(--ink-dim); margin-top: 2px; }
 
 .ending .fin { color: var(--amber); letter-spacing: 0.2em; }
+
+/* Web purchase: withdrawal consent and receipt restore on the unlock screen. */
+.unlock .consent {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    margin: 1rem 0 0;
+    color: var(--ink-dim);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+.unlock .consent input { margin-top: 0.2rem; accent-color: var(--amber); }
+.unlock .restore { margin-top: 1.5rem; color: var(--ink-dim); }
+.unlock .restore summary { cursor: pointer; }
+/* Saved progress: the continue offer on the opening screen and the code under each scene. */
+.resume { margin: 0 0 1.25rem; color: var(--ink-dim); }
+.resume .restore { margin-top: 0.75rem; }
+.resume .restore summary { cursor: pointer; }
+.resume-code {
+    border-top: 1px solid var(--line);
+    margin-top: 1.5rem;
+    padding-top: 0.75rem;
+    color: var(--ink-dim);
+    font-size: 0.8rem;
+}
+.resume-code code { color: var(--amber); letter-spacing: 0.15em; }
 .loading { color: var(--ink-dim); }
 
 .machine {
