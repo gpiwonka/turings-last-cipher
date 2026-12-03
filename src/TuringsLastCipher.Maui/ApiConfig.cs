@@ -14,7 +14,7 @@ public static class ApiConfig
     /// and Android's cleartext policy both block plain HTTP by default. The trailing slash
     /// matters — requests use relative paths like <c>api/hint</c>.
     /// </summary>
-    private const string HostedBaseUrl = "https://turingslastcipherapi.piwonka.cc/";
+    private const string HostedBaseUrl = "https://turingslastcipher.com/";
 
     /// <summary>Flip to true to test against a locally running API instead of the hosted one.</summary>
     private const bool UseLocalApi = false;

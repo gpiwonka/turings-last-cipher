@@ -101,7 +101,7 @@ saved until the file is error-free** — a single bad row discards the whole imp
 like it did nothing, open **View errors for last import** before touching the file.
 
 Two things the CSV cannot carry, to set in Partner Center itself:
-- **Privacy policy URL** (required): `https://turingslastcipherapi.piwonka.cc/privacy`.
+- **Privacy policy URL** (required): `https://turingslastcipher.com/privacy`.
 - **The Title must be a reserved app name.** The listing says *Turing's Last Cipher*, but the
   package identity suggests the reserved name is `TURINGSLASTCIPHER`. If the import rejects the
   title, reserve the spelled-out one under *Product identity → Manage app names* — it is the

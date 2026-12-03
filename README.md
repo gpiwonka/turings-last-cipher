@@ -7,7 +7,7 @@ in-game AI assistant whose trustworthiness erodes across four chapters. What you
 being asked is the Turing Test in reverse: if an AI can reproduce every thought of a person,
 is it that person?
 
-**▶ Play it live:** https://turingslastcipherapi.piwonka.cc
+**▶ Play it live:** https://turingslastcipher.com
 
 ## Chapters
 
@@ -97,8 +97,8 @@ Requires the `maui-windows`, `android` and `ios` workloads (`dotnet workload ins
 ### Deploy
 
 The live instance runs on Windows shared hosting at
-https://turingslastcipherapi.piwonka.cc, published with Web Deploy
-(`dotnet publish -p:PublishProfile=site84244-WebDeploy`). That host offers no environment
+https://turingslastcipher.com, published with Web Deploy
+(`dotnet publish -p:PublishProfile=site113827-WebDeploy`). That host offers no environment
 variables, which is why the settings above can come from `appsettings.Production.json` instead —
 copy it beside the DLL after publishing.
 

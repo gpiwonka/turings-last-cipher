@@ -60,7 +60,7 @@ a **MAUI** native app (`com.gpiwonka.turingslastcipher`) that plays fully offlin
 limiting + optional shared key (`ApiGate`), privacy/imprint documents for the app stores, a
 Windows Store trial, the move to shared hosting, a **web purchase via PayPal** (tested
 end-to-end in the sandbox, Nov 2026) and **saved progress** (autosave + resume codes). Don't regress the live web build for any of it — that is
-https://turingslastcipherapi.piwonka.cc, the only running instance.
+https://turingslastcipher.com (see "Deploy" for the older address that still runs).
 
 ---
 
@@ -183,17 +183,25 @@ time (`-p:GameApiKey=…` or a `GAME_API_KEY` env var) so it stays out of source
 dotnet build src/TuringsLastCipher.Maui -f net9.0-android -p:GameApiKey=<key>
 ```
 
-### Deploy — one live server
+### Deploy — Windows shared hosting (siteasp.net)
 
-**Windows shared hosting (siteasp.net)** — https://turingslastcipherapi.piwonka.cc. Despite the
-name it serves the whole thing: the WASM client at `/`, the game routes, and `/api/*`. Published
-with Web Deploy via `Api/Properties/PublishProfiles/site84244-WebDeploy.pubxml` (Visual Studio
-*Publish*, or `dotnet publish -p:PublishProfile=site84244-WebDeploy`). This host gives no env
-vars, which is the whole reason `appsettings.Production.json` exists — copy it beside the DLL
-after publishing. It sits behind IIS, so `TRUST_PROXY` belongs here.
+**Primary: https://turingslastcipher.com** (site113827) — serves the whole thing: the WASM client
+at `/`, the game routes, and `/api/*`. Published with Web Deploy via
+`Api/Properties/PublishProfiles/site113827-WebDeploy.pubxml` (Visual Studio *Publish*, or
+`dotnet publish -p:PublishProfile=site113827-WebDeploy`). This host gives no env vars, which is
+the whole reason `appsettings.Production.json` exists. It sits behind IIS, so `TRUST_PROXY`
+belongs here.
 
-`Maui/ApiConfig.HostedBaseUrl` hard-codes this URL. Change it and the shipped app changes target
-— the constant and the deployment must move together, and it must stay **HTTPS**.
+**Legacy: https://turingslastcipherapi.piwonka.cc** (site84244, `site84244-WebDeploy.pubxml`)
+stays online on purpose: app builds released before Dec 2026 point there for their hints. Don't
+shut it down; it needs redeploying only for fixes those older apps depend on.
+
+The Web SDK publishes the local `appsettings.Production.json` along with the app, so it reaches
+the server on every deploy — a JSON error in it takes the site down with HTTP 500.30 at
+startup (happened Dec 2026: a duplicated `{`).
+
+`Maui/ApiConfig.HostedBaseUrl` hard-codes the primary URL. Change it and the shipped app changes
+target — the constant and the deployment must move together, and it must stay **HTTPS**.
 
 There is no container/Docker path any more (removed Nov 2026, deliberately). Web Deploy to the
 shared host is the only deployment — don't reintroduce a `Dockerfile` or `PORT` handling.
