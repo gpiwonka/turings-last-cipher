@@ -363,13 +363,6 @@ h1:focus { outline: none; }
 .legal-doc code { color: var(--amber); }
 .legal-doc .updated { color: var(--ink-dim); font-size: 0.75rem; }
 
-/* Placeholders the operator must replace before publishing — deliberately hard to overlook. */
-.legal-doc .fill-in {
-    border-left: 2px solid var(--bad);
-    padding-left: 0.75rem;
-    color: var(--bad);
-}
-
 .back { margin-top: 2rem; }
 .back a { color: var(--amber); }
 
