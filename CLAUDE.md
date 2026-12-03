@@ -339,7 +339,8 @@ analytics; the autosave (last scene id) in `localStorage`, never transmitted; re
 nothing about the player; after a web purchase, one licence key in `localStorage` and PayPal's payment record
 (name, e-mail, amount, transaction id) kept for the statutory period; the app requests only
 internet access. If a data flow changes, that file changes in
-the same commit. Operator identity and log-retention are `[PLACEHOLDER]`s marked in red.
+the same commit. Operator identity (in `ImprintEn`/`ImprintDe`) and log retention (7 days, in
+`PrivacyEn`/`PrivacyDe`) are filled in.
 
 Keep `Core` free of framework/network dependencies so puzzle logic stays deterministic and
 unit-testable in isolation. JSON is parsed from **strings** in Core (`StoryJson`); file I/O
