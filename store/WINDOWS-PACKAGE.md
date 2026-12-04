@@ -22,9 +22,16 @@ For sideloading, sign it with your own cert and install that cert as trusted fir
 
 Verified in the built package: `story.json` ships inside it (so the game plays with no server),
 the icons are the rotor mark, `internetClient` + `runFullTrust` are the only capabilities, and
-the version is **1.0.2.0** — the Store rejects a non-zero fourth component, which is why the
+the version is **1.0.3.0** — the Store rejects a non-zero fourth component, which is why the
 csproj carries separate Windows version properties. Every new submission needs a higher version:
 bump the third part (`ApplicationDisplayVersion` in the Windows property group).
+
+**After a version bump, check the version the package actually got** — its folder is named
+`AppPackages/TuringsLastCipher.Maui_<version>_Test/`. MAUI's resizetizer caches the processed
+manifest in `obj/Release/.../resizetizer/m/Package.appxmanifest` and rewrites it only when
+`Platforms/Windows/Package.appxmanifest` itself changes, so a bump in the csproj alone can ship
+the *old* version (Dec 2026: the 1.0.3 build came out as 1.0.1.0). Fix: `touch` the source
+manifest and publish again — never delete `obj` (see CLAUDE.md).
 
 ## Free trial (since 1.0.2)
 

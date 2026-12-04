@@ -46,7 +46,7 @@
          in the fourth component, which it reserves for itself. Windows therefore carries its own
          pair; Android and iOS keep the values above, where ApplicationVersion must stay > 0. -->
     <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
-        <ApplicationDisplayVersion>1.0.2</ApplicationDisplayVersion>
+        <ApplicationDisplayVersion>1.0.3</ApplicationDisplayVersion>
         <ApplicationVersion>0</ApplicationVersion>
     </PropertyGroup>
 
